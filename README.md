@@ -3,6 +3,9 @@
 RayNetLib is a .NET 11 and C# 15 wrapper for [raylib 6.0](https://github.com/raysan5/raylib/releases/tag/6.0).
 This first release covers a window, basic 2D drawing, RGBA colors, polygon hit testing and segment intersections.
 
+In the source checkout, `ROADMAP.md` describes the binding generator design, delivery order and performance goals.
+`docs/raylib-6.0-coverage.csv` maps each raylib 6.0 function to a work item.
+
 ## Draw a frame
 
 Reference the package in a .NET 11 app. For a file-based app, add `#:package RayNetLib@0.1.0-alpha.1` above the following code once your NuGet source contains the package.
