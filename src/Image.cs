@@ -10,6 +10,34 @@ public sealed unsafe partial class Image : IDisposable
 {
     private N.Image _image;
 
+    private int _mutating;
+
+    private readonly ref struct Mutation
+    {
+        private readonly Image _owner;
+
+        public Mutation(Image owner)
+        {
+            if (Interlocked.CompareExchange(ref owner._mutating, 1, 0) != 0)
+                throw new InvalidOperationException("An image edit is already in progress.");
+            _owner = owner;
+        }
+
+        public void Dispose() => Volatile.Write(ref _owner._mutating, 0);
+    }
+
+    /// <summary>Edits the original row-major RGBA8 pixels for the duration of the callback.</summary>
+    /// <remarks>Edits persist even when the callback throws. Do not edit or dispose this image inside it.</remarks>
+    public void EditRgba(Action<Span<Color>> edit)
+    {
+        ArgumentNullException.ThrowIfNull(edit);
+        using var mutation = new Mutation(this);
+        var image = Editable;
+        if (image.format != (int)PixelFormat.R8G8B8A8)
+            throw new InvalidOperationException("An RGBA8 image is required.");
+        edit(new Span<Color>(image.data, checked(image.width * image.height)));
+    }
+
     internal Image(N.Image image)
     {
         if (!NativeMethods.IsImageValid(image))
@@ -57,6 +85,7 @@ public sealed unsafe partial class Image : IDisposable
 
     public void Dispose()
     {
+        using var mutation = new Mutation(this);
         if (_image.data == null) return;
         NativeMethods.UnloadImage(_image);
         _image = default;
@@ -242,18 +271,21 @@ public sealed unsafe partial class Image : IDisposable
 
     public void ConvertTo(PixelFormat format)
     {
+        using var mutation = new Mutation(this);
         RequireFormat(format);
         fixed (N.Image* image = &Editable) NativeMethods.ImageFormat(image, (int)format);
     }
 
     public void Crop(Rect region)
     {
+        using var mutation = new Mutation(this);
         ValidateRegion(region, Width, Height);
         fixed (N.Image* image = &Editable) NativeMethods.ImageCrop(image, region.Native);
     }
 
     public void Resize(int width, int height, bool nearest = false)
     {
+        using var mutation = new Mutation(this);
         ValidateSize(width, height);
         if (nearest)
         {
@@ -277,6 +309,7 @@ public sealed unsafe partial class Image : IDisposable
 
     public void ResizeCanvas(int width, int height, int x, int y, Color fill)
     {
+        using var mutation = new Mutation(this);
         ValidateSize(width, height);
         if (x <= -Width || x >= width || y <= -Height || y >= height)
             throw new ArgumentOutOfRangeException(nameof(x), "The old and new canvases must overlap.");
@@ -285,6 +318,7 @@ public sealed unsafe partial class Image : IDisposable
 
     public void ApplyMask(Image mask)
     {
+        using var mutation = new Mutation(this);
         if (Width != mask.Width || Height != mask.Height || mask == this)
             throw new ArgumentException("Use a distinct mask with matching dimensions.", nameof(mask));
         fixed (N.Image* image = &Editable) NativeMethods.ImageAlphaMask(image, mask.Pixels);
@@ -292,6 +326,7 @@ public sealed unsafe partial class Image : IDisposable
 
     public void Convolve(ReadOnlySpan<float> kernel)
     {
+        using var mutation = new Mutation(this);
         int side = (int)Math.Sqrt(kernel.Length);
         if (side % 2 == 0 || side * side != kernel.Length)
             throw new ArgumentException("Use a square kernel with odd side length.", nameof(kernel));
@@ -301,6 +336,7 @@ public sealed unsafe partial class Image : IDisposable
 
     public void Dither(int red, int green, int blue, int alpha)
     {
+        using var mutation = new Mutation(this);
         if ((red, green, blue, alpha) is not ((5,6,5,0) or (5,5,5,1) or (4,4,4,4)))
             throw new ArgumentException("Choose RGB565, RGBA5551 or RGBA4444.");
         fixed (N.Image* image = &Editable) NativeMethods.ImageDither(image, red, green, blue, alpha);
@@ -308,6 +344,7 @@ public sealed unsafe partial class Image : IDisposable
 
     public void Draw(Image source, Rect region, Rect destination, Color tint)
     {
+        using var mutation = new Mutation(this);
         if (source == this) throw new ArgumentException("Use a distinct source.", nameof(source));
         ValidateRegion(region, source.Width, source.Height);
         ValidateRegion(destination, Width, Height);
@@ -375,47 +412,63 @@ public sealed unsafe partial class Image : IDisposable
 
     public void PadToPowerOfTwo(Color fill)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageToPOT(image, fill);
     }
 
     public void AlphaCrop(float threshold)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageAlphaCrop(image, threshold);
     }
 
     public void AlphaClear(Color color, float threshold)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageAlphaClear(image, color, threshold);
     }
 
     public void AlphaPremultiply()
     {
-        fixed (N.Image* image = &Editable) NativeMethods.ImageAlphaPremultiply(image);
+        using var mutation = new Mutation(this);
+        ref var data = ref Editable;
+        if (data.format != (int)PixelFormat.R8G8B8A8)
+        {
+            fixed (N.Image* image = &data) NativeMethods.ImageAlphaPremultiply(image);
+            return;
+        }
+        var pixels = new Span<Color>(data.data, checked(data.width * data.height));
+        MultiplyPixels(pixels, default, premultiply: true);
     }
 
     public void BlurGaussian(int blurSize)
     {
+        using var mutation = new Mutation(this);
         if (blurSize < 1 || blurSize >= Math.Min(Width, Height)) throw new ArgumentOutOfRangeException(nameof(blurSize));
         fixed (N.Image* image = &Editable) NativeMethods.ImageBlurGaussian(image, blurSize);
     }
 
     public void GenerateMipmaps()
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageMipmaps(image);
     }
 
     public void FlipVertical()
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageFlipVertical(image);
     }
 
     public void FlipHorizontal()
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageFlipHorizontal(image);
     }
 
     public void Rotate(int degrees)
     {
+        using var mutation = new Mutation(this);
         if (degrees is < -359 or > 359) throw new ArgumentOutOfRangeException(nameof(degrees));
         var (sin, cos) = MathF.SinCos(degrees * MathF.PI / 180);
         double width = Math.Ceiling(MathF.Abs(Width * cos) + MathF.Abs(Height * sin));
@@ -427,21 +480,32 @@ public sealed unsafe partial class Image : IDisposable
 
     public void RotateClockwise()
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageRotateCW(image);
     }
 
     public void RotateCounterclockwise()
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageRotateCCW(image);
     }
 
     public void Tint(Color color)
     {
-        fixed (N.Image* image = &Editable) NativeMethods.ImageColorTint(image, color);
+        using var mutation = new Mutation(this);
+        ref var data = ref Editable;
+        if (data.format != (int)PixelFormat.R8G8B8A8)
+        {
+            fixed (N.Image* image = &data) NativeMethods.ImageColorTint(image, color);
+            return;
+        }
+        var pixels = new Span<Color>(data.data, checked(data.width * data.height));
+        MultiplyPixels(pixels, color, premultiply: false);
     }
 
     public void Invert()
     {
+        using var mutation = new Mutation(this);
         ref var image = ref Editable;
         if (image.format != (int)PixelFormat.R8G8B8A8)
         {
@@ -464,21 +528,32 @@ public sealed unsafe partial class Image : IDisposable
 
     public void Grayscale()
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageColorGrayscale(image);
     }
 
     public void AdjustContrast(float contrast)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageColorContrast(image, contrast);
     }
 
     public void AdjustBrightness(int brightness)
     {
-        fixed (N.Image* image = &Editable) NativeMethods.ImageColorBrightness(image, brightness);
+        using var mutation = new Mutation(this);
+        ref var data = ref Editable;
+        if (data.format != (int)PixelFormat.R8G8B8A8)
+        {
+            fixed (N.Image* image = &data) NativeMethods.ImageColorBrightness(image, brightness);
+            return;
+        }
+        var pixels = new Span<Color>(data.data, checked(data.width * data.height));
+        BrightenPixels(pixels, brightness);
     }
 
     public void ReplaceColor(Color color, Color replace)
     {
+        using var mutation = new Mutation(this);
         ref var image = ref Editable;
         if (image.format != (int)PixelFormat.R8G8B8A8)
         {
@@ -492,91 +567,109 @@ public sealed unsafe partial class Image : IDisposable
 
     public void Clear(Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageClearBackground(image, color);
     }
 
     public void DrawPixel(int posX, int posY, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawPixel(image, posX, posY, color);
     }
 
     public void DrawPixel(Vector2 position, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawPixelV(image, position, color);
     }
 
     public void DrawLine(int startPosX, int startPosY, int endPosX, int endPosY, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawLine(image, startPosX, startPosY, endPosX, endPosY, color);
     }
 
     public void DrawLine(Vector2 start, Vector2 end, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawLineV(image, start, end, color);
     }
 
     public void DrawLine(Vector2 start, Vector2 end, int thick, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawLineEx(image, start, end, thick, color);
     }
 
     public void DrawCircle(int centerX, int centerY, int radius, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawCircle(image, centerX, centerY, radius, color);
     }
 
     public void DrawCircle(Vector2 center, int radius, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawCircleV(image, center, radius, color);
     }
 
     public void DrawCircleLines(int centerX, int centerY, int radius, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawCircleLines(image, centerX, centerY, radius, color);
     }
 
     public void DrawCircleLines(Vector2 center, int radius, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawCircleLinesV(image, center, radius, color);
     }
 
     public void DrawRectangle(int posX, int posY, int width, int height, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawRectangle(image, posX, posY, width, height, color);
     }
 
     public void DrawRectangle(Vector2 position, Vector2 size, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawRectangleV(image, position, size, color);
     }
 
     public void DrawRectangle(Rect rec, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawRectangleRec(image, rec.Native, color);
     }
 
     public void DrawRectangleLines(Rect rec, int thick, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawRectangleLines(image, rec.Native, thick, color);
     }
 
     public void DrawTriangle(Vector2 v1, Vector2 v2, Vector2 v3, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawTriangle(image, v1, v2, v3, color);
     }
 
     public void DrawTriangle(Vector2 v1, Vector2 v2, Vector2 v3, Color c1, Color c2, Color c3)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawTriangleEx(image, v1, v2, v3, c1, c2, c3);
     }
 
     public void DrawTriangleLines(Vector2 v1, Vector2 v2, Vector2 v3, Color color)
     {
+        using var mutation = new Mutation(this);
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawTriangleLines(image, v1, v2, v3, color);
     }
 
     public void DrawTriangleFan(ReadOnlySpan<Vector2> points, Color color)
     {
+        using var mutation = new Mutation(this);
         if (points.Length < 3) return;
         fixed (Vector2* data = points)
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawTriangleFan(image, data, points.Length, color);
@@ -584,6 +677,7 @@ public sealed unsafe partial class Image : IDisposable
 
     public void DrawTriangleStrip(ReadOnlySpan<Vector2> points, Color color)
     {
+        using var mutation = new Mutation(this);
         if (points.Length < 3) return;
         fixed (Vector2* data = points)
         fixed (N.Image* image = &Editable) NativeMethods.ImageDrawTriangleStrip(image, data, points.Length, color);

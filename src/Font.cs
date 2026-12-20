@@ -251,6 +251,7 @@ public sealed unsafe partial class Image
 {
     public void DrawText(Window window, ReadOnlySpan<char> text, int x, int y, int size, Color color)
     {
+        using var mutation = new Mutation(this);
         window.EnsureOpen();
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
         fixed (byte* bytes = buffer.Bytes)
@@ -259,6 +260,7 @@ public sealed unsafe partial class Image
 
     public void DrawText(Font font, ReadOnlySpan<char> text, Vector2 position, float size, float spacing, Color color)
     {
+        using var mutation = new Mutation(this);
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
         fixed (byte* bytes = buffer.Bytes)
         fixed (N.Image* image = &Editable)

@@ -35,6 +35,8 @@ public static class PixelChecks
         CheckGenerators();
         CheckEdits();
         CheckPixelTransforms();
+        CheckScopedEdits();
+        CheckBulkColors();
         CheckPainting();
 
         Span<byte> bytes = stackalloc byte[4];
@@ -45,6 +47,128 @@ public static class PixelChecks
         Check(Text.ReplaceBetween("<b>", "<", ">", "long") == "<long>");
         Check(Text.Insert("ac", "b", 1) == "abc");
         Console.WriteLine("Raw pixels, animation frames, edits, drawing and text passed.");
+    }
+
+    private static void CheckScopedEdits()
+    {
+        using var image = Image.Solid(3, 2, Blue);
+        Throws<ArgumentNullException>(() => image.EditRgba(null!));
+        Throws<FormatException>(() => image.EditRgba(pixels =>
+        {
+            Check(pixels.Length == 6 && pixels[0] == Blue);
+            pixels[4] = Red;
+            Throws<InvalidOperationException>(image.Dispose);
+            Throws<InvalidOperationException>(() => image.Resize(2, 1));
+            Throws<InvalidOperationException>(() => image.ConvertTo(PixelFormat.Grayscale));
+            Throws<InvalidOperationException>(() => image.EditRgba(static _ => { }));
+            Task.Run(() =>
+            {
+                Throws<InvalidOperationException>(image.Dispose);
+                Throws<InvalidOperationException>(image.GenerateMipmaps);
+                Throws<InvalidOperationException>(() => image.Resize(4, 4));
+            }).GetAwaiter().GetResult();
+            Check(pixels[4] == Red);
+            throw new FormatException();
+        }));
+        Check(image[1, 1] == Red);
+        Action<Span<Color>> fill = static pixels => pixels.Fill(Blue);
+        image.EditRgba(fill);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1000; i++) image.EditRgba(fill);
+        Check(GC.GetAllocatedBytesForCurrentThread() == before && image[1, 1] == Blue);
+        image.ConvertTo(PixelFormat.R8G8B8);
+        Throws<InvalidOperationException>(() => image.EditRgba(fill));
+        image.ConvertTo(PixelFormat.R8G8B8A8);
+        image.GenerateMipmaps();
+        Throws<InvalidOperationException>(() => image.EditRgba(fill));
+        image.Dispose();
+        Throws<ObjectDisposedException>(() => image.EditRgba(fill));
+        Console.WriteLine("Scoped RGBA edits, lifetime guards and allocation checks passed.");
+    }
+
+    private static void CheckBulkColors()
+    {
+        var input = new Color[256 * 256 + 3];
+        for (int i = 0; i < input.Length; i++)
+            input[i] = new Color((byte)i, (byte)(255 - i), (byte)(i * 31), (byte)(i >> 8));
+        Color tint = new(128, 47, 255, 254);
+        foreach (int count in new[] { 1, 2, 3, 4, 5, 6, 7, input.Length })
+        {
+            using var image = Image.Solid(count, 1, default);
+            var actual = new Color[count];
+            void Reset() => image.EditRgba(pixels => input.AsSpan(0, count).CopyTo(pixels));
+            Reset();
+            image.AlphaPremultiply();
+            image.CopyColorsTo(actual);
+            for (int i = 0; i < count; i++)
+            {
+                var c = input[i];
+                float scale = c.A / 255f;
+                Check(actual[i] == new Color((byte)(c.R * scale), (byte)(c.G * scale), (byte)(c.B * scale), c.A));
+            }
+
+            Reset();
+            image.Tint(tint);
+            image.CopyColorsTo(actual);
+            for (int i = 0; i < count; i++)
+            {
+                var c = input[i];
+                Check(actual[i] == new Color((byte)(c.R * tint.R / 255), (byte)(c.G * tint.G / 255),
+                    c.B, (byte)(c.A * tint.A / 255)));
+            }
+
+            foreach (int level in new[] { int.MinValue, -255, -128, -1, 0, 1, 128, 255, int.MaxValue })
+            {
+                Reset();
+                image.AdjustBrightness(level);
+                image.CopyColorsTo(actual);
+                byte Adjust(byte value)
+                {
+                    int sum = value + Math.Clamp(level, -255, 255);
+                    return sum < 0 ? (byte)1 : (byte)Math.Min(255, sum);
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    var c = input[i];
+                    Check(actual[i] == new Color(Adjust(c.R), Adjust(c.G), Adjust(c.B), c.A));
+                }
+            }
+        }
+        Console.WriteLine("RGBA tint, brightness and premultiplication passed.");
+    }
+
+    private static void CheckStride(Window window)
+    {
+        using var image = Image.Solid(32, 32, Blue);
+        using var texture = window.Upload(image);
+        Rect area = new(3, 7, 19, 15);
+        var source = new Color[22 * 15];
+        for (int i = 0; i < source.Length; i++) source[i] = new Color((byte)i, (byte)(i / 22), 42);
+        Throws<ArgumentOutOfRangeException>(() => texture.Update(area, source, 18));
+        Throws<ArgumentException>(() => texture.Update(area, source, int.MaxValue));
+        Throws<ArgumentException>(() => texture.Update(area, source.AsSpan(4), 22));
+        Throws<ArgumentOutOfRangeException>(() => texture.Update(new Rect(1.5f, 0, 1, 1), source, 1));
+        texture.Update(area, source.AsSpan(3), 22);
+        texture.Update(new Rect(0, 0, 1, 2), source, 22);
+        texture.Update(new Rect(1, 0, 1, 1), source, int.MaxValue);
+        texture.Update(new Rect(2, 0, 2, 2), source, 2);
+        using var read = texture.Read();
+        for (int y = 0; y < 32; y++)
+        for (int x = 0; x < 32; x++)
+        {
+            Color expected = (x, y) switch
+            {
+                (>= 3 and < 22, >= 7 and < 22) => source[(y - 7) * 22 + x],
+                (0, < 2) => source[y * 22],
+                (1, 0) => source[0],
+                (2 or 3, < 2) => source[y * 2 + x - 2],
+                _ => Blue
+            };
+            Check(read[x, y] == expected);
+        }
+        texture.Dispose();
+        Throws<ObjectDisposedException>(() => texture.Update(area, source, 22));
+        Console.WriteLine("Strided and packed texture readbacks passed.");
     }
 
     private static void CheckFrames(Image[] frames)
@@ -251,6 +375,7 @@ public static class PixelChecks
 
     public static void Windowed(Window window)
     {
+        CheckStride(window);
         var directory = Directory.CreateTempSubdirectory("RayNetLib-graphics-");
         try
         {

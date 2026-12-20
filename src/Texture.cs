@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using N = RayNetLib.Interop;
@@ -80,6 +81,41 @@ public sealed unsafe class Texture : IDisposable
     {
         if (Format != PixelFormat.R8G8B8A8) throw new InvalidOperationException("An RGBA8 texture is required.");
         UpdateBytes(region, MemoryMarshal.AsBytes(pixels));
+    }
+
+    /// <summary>Updates an RGBA8 rectangle. The source stride counts colors between consecutive row starts.</summary>
+    public void Update(Rect region, ReadOnlySpan<Color> pixels, int sourceStride)
+    {
+        var texture = Surface;
+        if (texture.format != (int)PixelFormat.R8G8B8A8)
+            throw new InvalidOperationException("An RGBA8 texture is required.");
+        Image.ValidateRegion(region, texture.width, texture.height);
+        int width = (int)region.Width;
+        int height = (int)region.Height;
+        Image.ValidateSize(width, height);
+        ArgumentOutOfRangeException.ThrowIfLessThan(sourceStride, width);
+        if ((height - 1L) * sourceStride + width > pixels.Length)
+            throw new ArgumentException("Source does not include the last row.", nameof(pixels));
+
+        int count = width * height;
+        if (sourceStride == width || height == 1)
+        {
+            Update(region, pixels[..count]);
+            return;
+        }
+
+        Color[]? rented = null;
+        Span<Color> packed = count <= 256 ? stackalloc Color[count] : (rented = ArrayPool<Color>.Shared.Rent(count));
+        try
+        {
+            for (int y = 0; y < height; y++)
+                pixels.Slice(y * sourceStride, width).CopyTo(packed[(y * width)..]);
+            Update(region, packed[..count]);
+        }
+        finally
+        {
+            if (rented != null) ArrayPool<Color>.Shared.Return(rented);
+        }
     }
 
     public void UpdateBytes(Rect region, ReadOnlySpan<byte> pixels)
