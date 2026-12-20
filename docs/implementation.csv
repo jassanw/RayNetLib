@@ -168,10 +168,10 @@ SetAutomationEventBaseFrame,generated,native,EventList.StartRecording,EventCheck
 StartAutomationEventRecording,generated,native,EventList.StartRecording,EventChecks.cs,win-x64|win-x86
 StopAutomationEventRecording,generated,native,EventList.StopRecording,EventChecks.cs,win-x64|win-x86
 PlayAutomationEvent,generated,native,Window.Play,EventChecks.cs,win-x64|win-x86
-IsKeyPressed,generated,native,Window.IsKeyPressed,InputChecks.cs,win-x64|win-x86
-IsKeyPressedRepeat,generated,native,Window.IsKeyPressedRepeat,InputChecks.cs,win-x64|win-x86
-IsKeyDown,generated,native,Window.IsKeyDown,EventChecks.cs,win-x64|win-x86
-IsKeyReleased,generated,native,Window.IsKeyReleased,InputChecks.cs,win-x64|win-x86
+IsKeyPressed,generated,native,Window.GetKeyState|Window.IsKeyPressed,InputChecks.cs,win-x64|win-x86
+IsKeyPressedRepeat,generated,native,Window.GetKeyState|Window.IsKeyPressedRepeat,InputChecks.cs,win-x64|win-x86
+IsKeyDown,generated,native,Window.GetKeyState|Window.IsKeyDown,EventChecks.cs,win-x64|win-x86
+IsKeyReleased,generated,native,Window.GetKeyState|Window.IsKeyReleased,InputChecks.cs,win-x64|win-x86
 IsKeyUp,generated,native,Window.IsKeyUp,InputChecks.cs,win-x64|win-x86
 GetKeyPressed,generated,native,Window.ReadKey,InputChecks.cs,win-x64|win-x86
 GetCharPressed,generated,native,Window.TryReadCharacter,InputChecks.cs,win-x64|win-x86
@@ -221,7 +221,7 @@ SetShapesTexture,generated,native,Window.ResetShapesTexture|Window.SetShapesText
 GetShapesTexture,generated,native,Window.SetShapesTexture,PixelChecks.cs,win-x64|win-x86
 GetShapesTextureRectangle,generated,native,Window.SetShapesTexture|Window.ShapesRegion,PixelChecks.cs,win-x64|win-x86
 DrawPixel,generated,native,Frame.DrawPixel,DrawingChecks.cs,win-x64|win-x86
-DrawPixelV,generated,native,Frame.DrawPixel,DrawingChecks.cs,win-x64|win-x86
+DrawPixelV,generated,native,Frame.DrawPixel|Frame.DrawPixels,DrawingChecks.cs,win-x64|win-x86
 DrawLine,generated,native,Frame.DrawLine,DrawingChecks.cs,win-x64|win-x86
 DrawLineV,generated,native,Frame.DrawLine,DrawingChecks.cs,win-x64|win-x86
 DrawLineEx,generated,native,Frame.DrawLine,DrawingChecks.cs,win-x64|win-x86
@@ -243,7 +243,7 @@ DrawRing,generated,native,Frame.DrawRing,DrawingChecks.cs,win-x64|win-x86
 DrawRingLines,generated,native,Frame.DrawRingLines,DrawingChecks.cs,win-x64|win-x86
 DrawRectangle,generated,native,Frame.DrawRectangle,DrawingChecks.cs,win-x64|win-x86
 DrawRectangleV,generated,native,Frame.DrawRectangle,DrawingChecks.cs,win-x64|win-x86
-DrawRectangleRec,generated,native,Frame.DrawRectangle,DesktopChecks.cs,win-x64|win-x86
+DrawRectangleRec,generated,native,Frame.DrawRectangle|Frame.DrawRectangles,DesktopChecks.cs,win-x64|win-x86
 DrawRectanglePro,generated,native,Frame.DrawRectangle,DrawingChecks.cs,win-x64|win-x86
 DrawRectangleGradientV,generated,native,Frame.DrawVerticalGradient,DrawingChecks.cs,win-x64|win-x86
 DrawRectangleGradientH,generated,native,Frame.DrawHorizontalGradient,DrawingChecks.cs,win-x64|win-x86
@@ -382,7 +382,7 @@ DrawTexture,generated,native,Frame.DrawTexture,GraphicsChecks.cs,win-x64|win-x86
 DrawTextureV,generated,native,Frame.DrawTexture,GraphicsChecks.cs,win-x64|win-x86
 DrawTextureEx,generated,native,Frame.DrawTexture,PixelChecks.cs,win-x64|win-x86
 DrawTextureRec,generated,native,Frame.DrawTexture,PixelChecks.cs,win-x64|win-x86
-DrawTexturePro,generated,native,Frame.DrawTexture,PixelChecks.cs,win-x64|win-x86
+DrawTexturePro,generated,native,Frame.DrawSprites|Frame.DrawTexture,PixelChecks.cs,win-x64|win-x86
 DrawTextureNPatch,generated,native,Frame.DrawPatch,PixelChecks.cs,win-x64|win-x86
 ColorIsEqual,generated,adapter,Color.Equals,DesktopChecks.cs,win-x64|win-x86
 Fade,generated,native,Color.Fade,DrawingChecks.cs,win-x64|win-x86
@@ -413,7 +413,7 @@ UnloadFontData,generated,native,FontData.Dispose,GraphicsChecks.cs,win-x64|win-x
 UnloadFont,generated,native,Font.Dispose|Window.GetDefaultFont|Window.LoadFont,GraphicsChecks.cs,win-x64|win-x86
 ExportFontAsCode,generated,native,Font.ExportAsCode,PixelChecks.cs,win-x64|win-x86
 DrawFPS,generated,native,Frame.DrawFps,PixelChecks.cs,win-x64|win-x86
-DrawText,generated,native,Frame.DrawText|Frame.DrawTextUtf8,Checks.cs,win-x64|win-x86
+DrawText,generated,native,Frame.DrawPreparedText|Frame.DrawText|Frame.DrawTextUtf8,Checks.cs,win-x64|win-x86
 DrawTextEx,generated,native,Frame.DrawText,PixelChecks.cs,win-x64|win-x86
 DrawTextPro,generated,native,Frame.DrawText,PixelChecks.cs,win-x64|win-x86
 DrawTextCodepoint,generated,native,Frame.DrawGlyph,PixelChecks.cs,win-x64|win-x86
