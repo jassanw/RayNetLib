@@ -60,7 +60,7 @@ dotnet run --file Verify.cs
 dotnet run --file Verify.cs -- --window
 ```
 
-Compare the two packages' `.nuspec` dependency groups. Keep Raylib-cs 8.1.0 restricted to native assets. Follow the [performance criteria](../../ROADMAP.md#performance-and-release-criteria) with the same native binary for both runs.
+Compare the two packages' `.nuspec` dependency groups. The new package must have a single native-only dependency on [RayNetLib.Native](../../docs/Native.md). Raylib-cs 8.1.0 was the baseline asset provider. Follow the [performance criteria](../../ROADMAP.md#performance-and-release-criteria) with the same native binary for both runs.
 
 ## Upgrade the pinned version
 

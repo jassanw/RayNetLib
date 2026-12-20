@@ -1,6 +1,6 @@
 #!/usr/bin/env dotnet
 #:property PublishAot=false
-#:package RayNetLib@0.1.0-alpha.1
+#:package RayNetLib@0.1.0-alpha.2
 #:include MediaChecks.cs
 #:include CallbackChecks.cs
 #:include AnimationChecks.cs
@@ -11,10 +11,19 @@
 #:include InputChecks.cs
 #:include DrawingChecks.cs
 #:include PixelChecks.cs
+#:include Utf8Checks.cs
 
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using RayNetLib;
+
+int ridIndex = Array.IndexOf(args, "--rid");
+if (ridIndex >= 0)
+{
+    var actual = System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier;
+    Check(actual == args[ridIndex + 1]);
+    Console.WriteLine($"Package consumer runtime {actual}.");
+}
 
 var color = new Color(0xf1, 0x32, 0x54, 0x76);
 Check(color.ToRgba() == 0xf1325476u);
@@ -49,6 +58,7 @@ DesktopChecks.Headless();
 DrawingChecks.Headless();
 PixelChecks.Headless();
 GraphicsChecks.Headless();
+Utf8Checks.Headless();
 MediaChecks.Headless();
 CallbackChecks.Headless();
 if (args.Contains("--audio"))
@@ -116,6 +126,7 @@ static void CheckWindow()
     EventChecks.Windowed(window);
     InputChecks.Windowed(window);
     GraphicsChecks.Windowed(window);
+    Utf8Checks.Windowed(window);
     ModelChecks.Windowed(window);
     MediaChecks.Windowed(window);
     AnimationChecks.Windowed(window);

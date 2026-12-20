@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package>
+  <metadata>
+    <id>RayNetLib.Native</id>
+    <version>$version$</version>
+    <authors>RayNetLib contributors</authors>
+    <description>Desktop shared libraries built from raylib 6.0 for RayNetLib.</description>
+    <license type="file">LICENSE</license>
+    <readme>README.md</readme>
+    <tags>raylib native graphics gamedev</tags>
+  </metadata>
+</package>

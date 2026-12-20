@@ -1,0 +1,113 @@
+name: Native desktop packages
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix: &desktop
+        include:
+          - { rid: win-x64, os: windows-2022 }
+          - { rid: win-x86, os: windows-2022 }
+          - { rid: linux-x64, os: ubuntu-24.04 }
+          - { rid: osx-x64, os: macos-15-intel }
+          - { rid: osx-arm64, os: macos-15 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake libgl1-mesa-dev libx11-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev
+      - if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          set "ARCH=x64"
+          if "${{ matrix.rid }}"=="win-x86" set "ARCH=x86"
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" %ARCH% || exit /b 1
+          dotnet run --file tools/BuildNative.cs -- ${{ matrix.rid }}
+      - if: runner.os != 'Windows'
+        run: dotnet run --file tools/BuildNative.cs -- ${{ matrix.rid }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-${{ matrix.rid }}
+          path: artifacts/native/runtimes/${{ matrix.rid }}/native/
+          if-no-files-found: error
+
+  pack:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: binary-*
+          path: artifacts/downloads
+      - run: |
+          for dir in artifacts/downloads/binary-*; do
+            rid="${dir##*/binary-}"
+            mkdir -p "artifacts/native/runtimes/$rid"
+            mv "$dir" "artifacts/native/runtimes/$rid/native"
+          done
+          dotnet run --file tools/PackNative.cs
+          dotnet pack RayNetLib.cs -c Release -o native/feed -p:TreatWarningsAsErrors=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-packages
+          path: native/feed/*.nupkg
+          if-no-files-found: error
+
+  verify:
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix: *desktop
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate-packages
+          path: native/feed
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgl1 libx11-6 libxcursor1 libxi6 libxinerama1 libxrandr2
+      - run: dotnet run --file tools/GenerateBindings.cs -- --check
+      - run: dotnet run --file tools/AuditCoverage.cs -c Release -- --check
+      - run: dotnet build tests/abi/Check.cs -c Release -o artifacts/abi
+      - if: matrix.rid == 'win-x86'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://dot.net/v1/dotnet-install.ps1 -OutFile artifacts/install.ps1
+          ./artifacts/install.ps1 -Channel 11.0 -Runtime dotnet -Architecture x86 -InstallDir artifacts/x86 -NoPath
+      - if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          set "ARCH=x64"
+          set "DOTNET=dotnet"
+          if "${{ matrix.rid }}"=="win-x86" set "ARCH=x86"
+          if "${{ matrix.rid }}"=="win-x86" set "DOTNET=artifacts\x86\dotnet.exe"
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" %ARCH% || exit /b 1
+          set "CC=cl"
+          %DOTNET% artifacts\abi\Check.dll || exit /b 1
+          dotnet run --file Verify.cs -- --packed --runtime %DOTNET% --rid ${{ matrix.rid }}
+      - if: runner.os != 'Windows'
+        run: |
+          dotnet artifacts/abi/Check.dll
+          dotnet run --file Verify.cs -- --packed --rid ${{ matrix.rid }}

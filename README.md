@@ -19,7 +19,7 @@ See `docs/implementation.csv` for the C# operation associated with each symbol a
 
 ## Draw a frame
 
-Reference the package in a .NET 11 app. For a file-based app, add `#:package RayNetLib@0.1.0-alpha.1` above the following code once your NuGet source contains the package.
+Reference the package in a .NET 11 app. For a file-based app, add `#:package RayNetLib@0.1.0-alpha.2` above the following code once your NuGet source contains the package.
 
 ```csharp
 using RayNetLib;
@@ -49,7 +49,7 @@ it returns `false` for collinear segments, even when they share an endpoint.
 
 ## Build from source
 
-Install the .NET 11 SDK. Run the commands from the repository root.
+Install the .NET 11 SDK. First [build the native package or use the package from CI](docs/Native.md). Run the commands from the repository root.
 `RayNetLib.cs` contains the build settings and includes the library sources.
 
 ```sh
@@ -62,8 +62,8 @@ dotnet run --file samples/Studio.cs
 Hello changes the pointer color inside a triangle. Studio draws a textured rotating cube. Press Space to pause Studio or Escape to exit. Add `-- --smoke` to Studio to close after five frames.
 
 RayNetLib calls raylib directly through source-generated P/Invoke.
-[Raylib-cs 8.1.0](https://www.nuget.org/packages/Raylib-cs/8.1.0) supplies only the native assets.
-Desktop binaries are available for Windows x64 and x86, Linux x64, and macOS x64 and Arm64.
+[RayNetLib.Native](docs/Native.md) supplies the native assets built from the same raylib source revision as the bindings.
+The release workflow targets Windows x64 and x86, Linux x64, and macOS x64 and Arm64.
 Windowed apps need a display and graphics drivers.
 
 ## Verify the package
@@ -76,7 +76,7 @@ dotnet run --file tools/GenerateBindings.cs -- --check
 dotnet run --file tools/AuditCoverage.cs -- --check
 ```
 
-Each `Verify.cs` run packs the library and builds a consumer against the local package in an isolated NuGet cache.
+By default `Verify.cs` packs the library, copies the staged native package and builds a consumer against both in an isolated NuGet cache. Use `--packed` to check an existing pair.
 The default checks cover geometry, images, Unicode, files, native buffers, wave data and file callbacks without opening a display.
 The window checks require desktop OpenGL and exercise rendering, readback, animation, input replay and reopening. The audio checks require an output device and mute the raylib mixer. Run either option independently or combine them.
 The allocation checks count bytes on the calling thread after warmup. They exclude native and GPU memory.
