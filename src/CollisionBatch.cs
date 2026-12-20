@@ -82,8 +82,9 @@ public static partial class Collision
         for (; i < segments.Length; i++)
         {
             var segment = segments[i];
-            if (TryIntersectSegments(start, end, segment.Start, segment.End, out intersection))
+            if (TryIntersectSegments(start, end, segment.Start, segment.End, out var point))
             {
+                intersection = point;
                 return i;
             }
         }

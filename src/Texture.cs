@@ -69,12 +69,16 @@ public sealed unsafe class Texture : IDisposable
     {
         get
         {
-            if (IsCubemap)
-            {
-                throw new InvalidOperationException("A 2D texture is required.");
-            }
-
+            Require2D();
             return Native;
+        }
+    }
+
+    private void Require2D()
+    {
+        if (IsCubemap)
+        {
+            throw new InvalidOperationException("A 2D texture is required.");
         }
     }
 
@@ -92,14 +96,15 @@ public sealed unsafe class Texture : IDisposable
 
     public void Update(ReadOnlySpan<Color> pixels)
     {
-        var texture = Surface;
+        var texture = Native;
         UpdateRgba(texture, new Rect(0, 0, texture.width, texture.height), pixels);
     }
 
-    public void Update(Rect region, ReadOnlySpan<Color> pixels) => UpdateRgba(Surface, region, pixels);
+    public void Update(Rect region, ReadOnlySpan<Color> pixels) => UpdateRgba(Native, region, pixels);
 
-    private static void UpdateRgba(N.Texture texture, Rect region, ReadOnlySpan<Color> pixels)
+    private void UpdateRgba(N.Texture texture, Rect region, ReadOnlySpan<Color> pixels)
     {
+        Require2D();
         int count = ValidateRgba(texture, region);
         if (pixels.Length != count)
         {
