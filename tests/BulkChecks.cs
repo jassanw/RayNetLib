@@ -107,6 +107,15 @@ internal static class BulkChecks
         var misses = (new Vector2(2, -1), new Vector2(2, 1));
         var segments = new (Vector2 Start, Vector2 End)[65];
         Array.Fill(segments, misses);
+        segments[1] = (new(0.5f, -1), new(0.5f, 1));
+        int aliased = Collision.IndexOfIntersectingSegment(Vector2.Zero, Vector2.UnitX,
+            segments.AsSpan(0, 2), out segments[1].Start);
+        if (aliased != 1 || segments[1].Start != new Vector2(0.5f, 0))
+        {
+            throw new InvalidDataException($"Aliased intersection was {segments[1].Start} at index {aliased}.");
+        }
+
+        segments[1] = misses;
         for (int length = 0; length <= segments.Length; length++)
         {
             var slice = segments.AsSpan(0, length);

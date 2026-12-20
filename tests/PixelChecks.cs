@@ -158,6 +158,9 @@ public static class PixelChecks
             source[i] = new Color((byte)i, (byte)(i / 22), 42);
         }
 
+        Throws<ArgumentException>(() => texture.Update(area, source));
+        Throws<ArgumentException>(() => texture.Update(area, source.AsSpan(0, 19 * 15 - 1)));
+        Throws<ArgumentOutOfRangeException>(() => texture.Update(new Rect(32, 0, 1, 1), [Red]));
         Throws<ArgumentOutOfRangeException>(() => texture.Update(area, source, 18));
         Throws<ArgumentException>(() => texture.Update(area, source, int.MaxValue));
         Throws<ArgumentException>(() => texture.Update(area, source.AsSpan(4), 22));
@@ -166,6 +169,7 @@ public static class PixelChecks
         texture.Update(new Rect(0, 0, 1, 2), source, 22);
         texture.Update(new Rect(1, 0, 1, 1), source, int.MaxValue);
         texture.Update(new Rect(2, 0, 2, 2), source, 2);
+        texture.Update(new Rect(30, 31, 2, 1), [Red, Color.White]);
         using var read = texture.Read();
         for (int y = 0; y < 32; y++)
         {
@@ -177,6 +181,8 @@ public static class PixelChecks
                     (0, < 2) => source[y * 22],
                     (1, 0) => source[0],
                     (2 or 3, < 2) => source[y * 2 + x - 2],
+                    (30, 31) => Red,
+                    (31, 31) => Color.White,
                     _ => Blue
                 };
                 Check(read[x, y] == expected);
@@ -184,7 +190,18 @@ public static class PixelChecks
         }
 
         texture.Dispose();
+        Throws<ObjectDisposedException>(() => texture.Update([Red]));
         Throws<ObjectDisposedException>(() => texture.Update(area, source, 22));
+
+        image.ConvertTo(PixelFormat.Grayscale);
+        using var gray = window.Upload(image);
+        var strip = new Rect(4, 1, 4, 1);
+        Throws<InvalidOperationException>(() => gray.Update(strip, [Red, Red, Red, Red]));
+        Throws<InvalidOperationException>(() => gray.Update(strip, source, 4));
+        Throws<ArgumentException>(() => gray.UpdateBytes(strip, [255]));
+        gray.UpdateBytes(strip, [0, 32, 128, 255]);
+        using var grayRead = gray.Read();
+        Check(grayRead[4, 1].R == 0 && grayRead[7, 1].R == 255);
         Console.WriteLine("Strided and packed texture readbacks passed.");
     }
 
@@ -496,6 +513,10 @@ public static class PixelChecks
             using var faces = Image.Solid(4, 24, Blue);
             using var cube = window.UploadCubemap(faces, CubemapLayout.Vertical);
             Check(cube.IsCubemap && cube.Width == 4);
+            Throws<InvalidOperationException>(() => cube.Update(new Rect(0, 0, 1, 1), [Red]));
+            cube.Dispose();
+            Throws<ObjectDisposedException>(() => cube.Update([Red]));
+            Throws<ObjectDisposedException>(() => cube.Update(new Rect(0, 0, 1, 1), [Red]));
             CheckFonts(window, directory.FullName);
 
             string fragment = Path.Join(directory.FullName, "palette.fs");
@@ -515,6 +536,7 @@ public static class PixelChecks
             {
                 using (frame.BeginTarget(target))
                 {
+                    Throws<InvalidOperationException>(() => target.Texture.Update(new Rect(0, 0, 1, 1), [Red]));
                     frame.DrawTexture(texture, source, new Rect(0, 0, 128, 64), Vector2.Zero, 0, Color.Black);
                     frame.DrawTexture(texture, Vector2.Zero, 0, 1, Color.White);
                     frame.DrawTexture(texture, source, new Vector2(10, 0), Color.White);
