@@ -1,6 +1,6 @@
 # Performance experiments
 
-The [roadmap](../ROADMAP.md#native-distribution-and-performance) tracks P01 through P22. Use Release builds and run the comparisons separately from other builds and tests. Allocation results cover managed bytes on the calling thread. Native allocations, driver memory and output-device timing need separate evidence.
+The [roadmap](../ROADMAP.md#native-distribution-and-performance) lists the performance goals. Use Release builds and run the comparisons separately from other builds and tests. Allocation results cover managed bytes on the calling thread. Native allocations, driver memory and output-device timing need separate evidence.
 
 ## P01 and P05. Encoding text
 
@@ -163,18 +163,6 @@ The [keyboard benchmark](../benchmarks/Keys.cs) replays a key press and checks t
 Each snapshot variant reads 32 native flags per update in place of 256. Their ranges overlap. Explicit snapshots avoid hidden cache invalidation on replay. The consumer checks duplicate keys, a short destination, the key queue and a retained snapshot across release and the next frame.
 
 The [resource benchmark](../benchmarks/Lifetimes.cs) measures tracking and disposing 8,192 precreated test objects. Both versions require the same reverse order and verify early, repeated and out-of-order disposal. A forward list search for each release took a median 200.18 ms (176.94 to 231.34). Removing the last reference directly took 0.278 ms (0.262 to 0.888). All six pairs and the keyboard samples allocated zero managed bytes on the calling thread. The measurement excludes object construction and native destruction. Arbitrary early removal can still scan the list. The packaged window test exercises 256 real textures, releases every other texture early, closes the window and checks repeated disposal.
-
-## Wrapper comparison
-
-Run `./benchmarks/CompareWrappers.ps1` in PowerShell 7 on Windows x64 with the official package staged. The [shared loop](../benchmarks/wrappers/Polygon.cs) runs one million alternating point-in-polygon hits and misses per process. It checks 500,000 hits and zero timed managed bytes. It reads the binary actually loaded in each process and records the full SHA-256 in the CSV. The two external wrappers are benchmark dependencies only.
-
-Six rotating rounds on .NET 11.0.0, with tiered compilation disabled, gave the following results. Ranges overlap on this shared host, and Hexa loaded a different build. No general throughput ranking follows from this experiment.
-
-| Wrapper | Native SHA-256 prefix | Median ns per query | Range ns |
-| --- | --- | ---: | ---: |
-| RayNetLib 1.0 candidate | C62606798C3F | 39.57 | 21.48 to 78.30 |
-| Raylib-cs 8.1.0 | C62606798C3F | 26.88 | 17.13 to 83.11 |
-| Hexa.NET.Raylib 1.2.2 | C5CF3C83DB6D | 30.55 | 22.27 to 38.70 |
 
 ## 1.0 evidence
 

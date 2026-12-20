@@ -1,27 +1,20 @@
 # RayNetLib
 
-RayNetLib is a .NET 11 and C# 15 wrapper for [raylib 6.0](https://github.com/raysan5/raylib/releases/tag/6.0).
-The library covers desktop input, 2D and 3D drawing, images, textures, shaders, text, models, files, automation, audio and streaming. Public wrappers use scoped drawing, disposable resource owners, spans and System.Numerics. Native declarations stay internal.
+RayNetLib is a C#-first wrapper for [raylib 6.0](https://github.com/raysan5/raylib/releases/tag/6.0) targeting .NET 11 and C# 15.
 
-Install the managed package with `dotnet package add RayNetLib --version 1.0.0` once it is published. It brings in RayNetLib.Native 6.0.0. To try the release locally before publication, follow [Build from source](#build-from-source).
+The API follows .NET conventions with `using` scopes for frames and resources, `Span<T>` for buffers, and `System.Numerics` for vectors and matrices.
+
+## Install
+
+For a local build, see [Build from source](#build-from-source). Once the packages are on NuGet, run this command in your project directory.
+
+```sh
+dotnet package add RayNetLib --version 1.0.0
+```
+
+NuGet installs RayNetLib.Native 6.0.0 automatically.
 
 [Release notes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Reporting security issues](SECURITY.md)
-
-In the source checkout, [the roadmap](ROADMAP.md) describes the binding generator design, delivery order and performance goals.
-`docs/raylib-6.0-coverage.csv` maps each raylib 6.0 function to a work item.
-`eng/raylib/README.md` explains how to regenerate and verify the internal bindings.
-The generated sources are checked in, so building the package requires no generator step.
-See `docs/implementation.csv` for the C# operation associated with each symbol and [the 1.0 checklist](docs/Release.md) for platform results and open gaps. Full behavioral parity remains unverified.
-
-| Source checkout guide | Topics |
-| --- | --- |
-| `docs/Native.md` | Build, package and validate desktop native assets |
-| `docs/Performance.md` | Allocation measurements, runtime comparisons, memory safety and Native AOT |
-| `docs/Desktop.md` | Input, drawing modes, camera transforms, stereo and manual timing |
-| `docs/Graphics.md` | Image processing, GPU ownership, fonts, text and shader uniforms |
-| `docs/Models.md` | Mesh transfer, instancing, model loading and animation |
-| `docs/Media.md` | File buffers, data conversions, music and audio callbacks |
-| `docs/Callbacks.md` | Native log and file callbacks, input recording and replay |
 
 ## Draw a frame
 
@@ -63,10 +56,6 @@ Use [scoped image edits](docs/PixelEdits.md) to change RGBA8 pixels in place. [D
 using var image = Image.Solid(128, 128, Color.White);
 image.EditRgba(static pixels => pixels[..128].Fill(Color.Black));
 ```
-
-## Licensing
-
-[MIT](LICENSE) covers the original RayNetLib code by jassanw. RayNetLib is an independent wrapper. [raylib](https://www.raylib.com/) is developed by Ramon Santamaria and contributors under the [zlib license](eng/raylib/6.0/LICENSE). The pinned sources, generated bindings and distributed libraries retain their upstream attribution. See the [third-party notices](native/THIRD-PARTY-NOTICES.txt) and [distribution checklist](docs/Release.md).
 
 ## Build from source
 
@@ -110,3 +99,15 @@ dotnet run --file benchmarks/Geometry.cs -c Release -- --filter "*" --inProcess
 dotnet run --file benchmarks/HotPaths.cs -c Release -- --filter "*" --inProcess
 dotnet run --file benchmarks/Frames.cs -c Release
 ```
+
+## Documentation
+
+* [Input and drawing](docs/Desktop.md), [images and textures](docs/Graphics.md), [3D models](docs/Models.md)
+* [Files and audio](docs/Media.md), [callbacks and replay](docs/Callbacks.md)
+* [Native packages](docs/Native.md), [performance measurements](docs/Performance.md)
+* [Roadmap](ROADMAP.md), [binding generator](eng/raylib/README.md), [API coverage](docs/raylib-6.0-coverage.csv), [C# API mapping](docs/implementation.csv)
+* [Release checklist and platform limits](docs/Release.md)
+
+## Licensing
+
+[MIT](LICENSE) covers the original RayNetLib code by jassanw. RayNetLib is an independent wrapper. [raylib](https://www.raylib.com/) is developed by Ramon Santamaria and contributors under the [zlib license](eng/raylib/6.0/LICENSE). The pinned sources, generated bindings and distributed libraries retain their upstream attribution. See the [third-party notices](native/THIRD-PARTY-NOTICES.txt) and [distribution checklist](docs/Release.md).

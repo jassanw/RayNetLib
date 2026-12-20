@@ -1,6 +1,10 @@
 # RayNetLib
 
-Build desktop games in C# 15 with .NET 11 and [raylib 6.0](https://github.com/raysan5/raylib/releases/tag/6.0). RayNetLib wraps the native library with disposable owners, scoped drawing, spans and System.Numerics. RayNetLib.Native installs automatically.
+RayNetLib is a C#-first wrapper for [raylib 6.0](https://github.com/raysan5/raylib/releases/tag/6.0) targeting .NET 11 and C# 15.
+
+The API follows .NET conventions with `using` scopes for frames and resources, `Span<T>` for buffers, and `System.Numerics` for vectors and matrices.
+
+NuGet installs RayNetLib.Native automatically.
 
 Save this file as `Game.cs` and run `dotnet run --file Game.cs` with the .NET 11 SDK.
 

@@ -136,7 +136,7 @@ These are proposed regression budgets. See the [release audit](docs/ReleaseAudit
 - **Managed memory.** Keep the five warmed batches in `tests/Checks.cs`. Require zero calling-thread bytes in every batch of 100,000 polygon queries and every batch of 10 simple frames. Extend this rule to steady-state polling, span-based drawing, uniform updates and streaming callbacks. Measure callbacks on their executing thread. Separate cold setup, returned strings and deliberate resource allocations.
 - **CPU time.** Extend `benchmarks/Geometry.cs` with representative workloads. Use Release BenchmarkDotNet runs with memory diagnostics. Alternate at least five baseline and candidate runs. Investigate a median slowdown over 5%. Block a repeatable regression above 5% when it exceeds run-to-run noise. Report noisy results as inconclusive. Compare the same work and verify outputs.
 - **Native resources.** Repeat 1,000 load/use/dispose cycles after warmup. Require zero outstanding owned handles and buffers after teardown. Track native bytes and GPU usage separately. For audio, require zero callback allocations and zero additional underruns at the same buffer size and load. Never suppress GC transitions globally.
-- **End to end.** Capture frame-time distributions in a fixed scene with the FPS cap and sync policy recorded. Check output pixels or samples alongside timing. Compare Raylib-cs and Hexa.NET.Raylib in separate processes for common workloads. Treat differences in native builds as a confounder.
+- **End to end.** Capture frame-time distributions in a fixed scene with the FPS cap and sync policy recorded. Check output pixels or samples alongside timing. Use the same native build for each RayNetLib version.
 
 ### R17 · Release audit
 
@@ -146,7 +146,7 @@ These are proposed regression budgets. See the [release audit](docs/ReleaseAudit
 
 ## Native distribution and performance
 
-**M1 passed on Windows x64 and x86. M2 packages seven official binaries. Windows Arm64, Linux and macOS still need matching host runs.** The [measurement report](docs/Performance.md) covers P01 through P05, a focused P07 review, the P08 compiler experiment and a Windows x64 P09 smoke test. Broader ownership and AOT checks and P10 remain open.
+**M1 passed on Windows x64 and x86. M2 packages seven official binaries. Windows Arm64, Linux and macOS still need matching host runs.** The [measurement report](docs/Performance.md) covers P01 through P05, a focused P07 review, the P08 compiler experiment and a Windows x64 P09 smoke test. Broader ownership and AOT checks remain open.
 
 Keep .NET 11 and C# 15 as the shipping target. Use the public API and package at `a8bdef9` as the compatibility baseline. Keep the native binaries identical across managed performance comparisons. Document the runtime, inputs, expected output, allocations and spread. Accept a throughput change only if it repeats outside the noise across at least five alternating pairs. A reduction in measured allocations with identical behavior can stand on its own. Retain the existing 5% regression investigation threshold.
 
@@ -168,7 +168,6 @@ Preserve upstream codec defaults and automatic frame control. M3 and FLAC change
 | P07 | Review ownership and unsafe boundaries | Trace allocation, borrowing, transfer, failure and disposal through public lifetime tests. |
 | P08 | Evaluate C# memory safety preview | Run an isolated compiler experiment. Keep preview requirements out of the NuGet library. |
 | P09 | Verify Native AOT | Publish and execute a trimmed consumer. Record tested RIDs and diagnostics. |
-| P10 | Compare Raylib-cs and Hexa.NET.Raylib | Run equivalent public operations in separate processes. Record package versions, native hashes and output checks. |
 
 ## P06. SIMD for bulk operations
 
@@ -195,13 +194,13 @@ The first P22 regression checks cover packed colors. The first [P21 diagnostics]
 | Area | Release implementation | Remaining validation |
 | --- | --- | --- |
 | P06.4 to P06.9, P20 | [Audio, transforms, collision and matrix conversion](docs/Bulk.md) | Matching Arm64 hardware and platform-specific timings |
-| P07, P09, P10 | Ownership checks, Native AOT smoke and [comparison consumers](docs/Performance.md#wrapper-comparison) | Hosted AOT and broader hardware coverage |
+| P07, P09 | Ownership checks and [Native AOT smoke test](tests/AotSmoke.cs) | Hosted AOT and broader hardware coverage |
 | P12, P16, P18 | [Ordered span drawing, prepared labels and UTF-8 formatting](docs/Batches.md) | CPU timings overlap. Each sprite still uses a native call. |
 | P13, P14, P19 | [Scoped pixels, strided texture rectangles and bulk color edits](docs/PixelEdits.md) | GPU time varies by driver |
 | P15, P17 | [Key snapshots and reverse disposal](docs/Performance.md#input-snapshots-and-resource-cleanup) | Replay and ownership tests are part of the desktop consumer |
 | P21, P22 | Debug heap control, deterministic workload checks, release compatibility and artifact checks | Actual seven-host run and device-specific rendering and audio evidence |
 
-Run the regression checks before optimizing an operation. Start with P22 and P21, then P11, P13, P14 and P16. Continue with P06.4 through P06.9, P19 and P20. Address rendering and input with P12, P15, P17 and P18. Close with P07, P09, P10 and matching host runs. Keep public signatures and parameter names compatible with the previous package.
+Run the regression checks before optimizing an operation. Start with P22 and P21, then P11, P13, P14 and P16. Continue with P06.4 through P06.9, P19 and P20. Address rendering and input with P12, P15, P17 and P18. Close with P07, P09 and matching host runs. Keep public signatures and parameter names compatible with the previous package.
 
 | ID | Work | Acceptance |
 | --- | --- | --- |
