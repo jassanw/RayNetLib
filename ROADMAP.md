@@ -187,3 +187,22 @@ Start with existing public methods. Keep a scalar reference and the same native 
 | P06.7 | Differential and edge tests | Cover empty inputs where valid, short inputs, every vector tail, guard values and invalid owners. Require exact integer results. Specify tolerances, NaNs, infinities and signed zero before changing float paths. |
 | P06.8 | Performance and allocation checks | Run at least five alternating pairs after warmup. Require repeatable gains outside noise, investigate regressions over 5%, and measure native memory separately from managed bytes. |
 | P06.9 | Cross-platform validation | Run the packaged tests on x86, x64 and Arm64 with SIMD enabled and disabled. Record host-specific timings and JIT output before claiming a gain on each architecture. |
+
+## Preparing for 1.0
+
+Run the regression checks before optimizing an operation. Start with P22 and P21, then P11, P13, P14 and P16. Continue with P06.4 through P06.9, P19 and P20. Address rendering and input with P12, P15, P17 and P18. Close with P07, P09, P10 and matching host runs. Keep public signatures and parameter names compatible with the previous package.
+
+| ID | Work | Acceptance |
+| --- | --- | --- |
+| P11 | Replace simple native calls with equivalent C# operations | Start with packed RGBA conversions. Compare each direction independently with raylib, including high bits and transparency. Require exact behavior and a repeatable win. |
+| P12 | Draw sprites from an atlas in batches | Preserve draw order, clipping, tint and validation. Measure CPU submission, native calls and GPU work separately for up to 10,000 sprites. Keep the official binaries usable. |
+| P13 | Edit RGBA8 pixels in place through a scoped API | Prevent invalidation during a borrow, including disposal, resize, nested edits and exceptional exits. Compare results and copy counts with the existing APIs. |
+| P14 | Support texture subregions with a source stride | Validate row widths, offsets and overflow. Compare full uploads with packed and strided regions using GPU readback, bytes uploaded and frame times. |
+| P15 | Reuse input observations within a frame | Compare repeated polling, registered keys and on-demand caching. Preserve event order, edges and replay behavior across frames. |
+| P16 | Reduce repeated text conversion and formatting | Compare prepared UTF-8 and formatted HUD text with the current overloads. Verify Unicode, NUL rejection, allocation counts and rendering. |
+| P17 | Improve resource tracking during teardown | Measure large load and unload cycles. Preserve dependent resource order and idempotent disposal. Use P21 to detect regressions. |
+| P18 | Draw primitive collections from spans | Check empty, sliced and overlapping shapes. Compare images, submission time and allocations with individual draw calls. |
+| P19 | Extend bulk color operations | Start with tint, brightness and alpha. Check every channel against raylib, including tails, clamping and rounding. Require scalar and accelerated tests. |
+| P20 | Reduce matrix conversion costs | Measure instancing batches. Verify non-symmetric transforms, memory layout and matrix order, including Arm64. |
+| P21 | Diagnose native resource lifetimes | Measure live allocations before and after repeated creation and disposal. Detect a deliberately retained resource. Distinguish counts, native heap bytes and GPU estimates. Keep instrumentation optional. |
+| P22 | Automate performance regression checks | Require correct outputs, warmed allocation budgets and comparable runtimes. Compare release pairs on a consistent host, investigate changes over 5% and retain raw measurements. Extend coverage to rendering, audio and deterministic game replay. |
