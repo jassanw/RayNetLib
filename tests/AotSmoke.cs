@@ -1,6 +1,6 @@
 #!/usr/bin/env dotnet
 #:property PublishAot=true
-#:package RayNetLib@0.1.0-alpha.2
+#:package RayNetLib@0.1.0-alpha.3
 
 using RayNetLib;
 using System.Numerics;

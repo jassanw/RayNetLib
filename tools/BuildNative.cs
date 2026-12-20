@@ -21,7 +21,8 @@ Target target = rid switch
 {
     "win-x64" when OperatingSystem.IsWindows() => new("raylib.dll", ["/MACHINE:X64"]),
     "win-x86" when OperatingSystem.IsWindows() => new("raylib.dll", ["/MACHINE:X86"]),
-    "linux-x64" when OperatingSystem.IsLinux() && RuntimeInformation.OSArchitecture == Architecture.X64
+    "win-arm64" when OperatingSystem.IsWindows() => new("raylib.dll", ["/MACHINE:ARM64"]),
+    "linux-x64" or "linux-arm64" when OperatingSystem.IsLinux() && rid == RuntimeInformation.RuntimeIdentifier
         => new("libraylib.so", ["-DGLFW_BUILD_X11=ON", "-DGLFW_BUILD_WAYLAND=OFF"]),
     "osx-x64" when OperatingSystem.IsMacOS() => new("libraylib.dylib", ["-DCMAKE_OSX_ARCHITECTURES=x86_64"]),
     "osx-arm64" when OperatingSystem.IsMacOS() => new("libraylib.dylib", ["-DCMAKE_OSX_ARCHITECTURES=arm64"]),

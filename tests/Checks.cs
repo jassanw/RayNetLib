@@ -1,6 +1,6 @@
 #!/usr/bin/env dotnet
 #:property PublishAot=false
-#:package RayNetLib@0.1.0-alpha.2
+#:package RayNetLib@0.1.0-alpha.3
 #:include MediaChecks.cs
 #:include CallbackChecks.cs
 #:include AnimationChecks.cs

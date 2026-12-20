@@ -5,19 +5,27 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      custom:
+        description: Compile raylib from source and verify a local prerelease
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: inputs.custom
     strategy:
       fail-fast: false
       matrix: &desktop
         include:
-          - { rid: win-x64, os: windows-2022 }
-          - { rid: win-x86, os: windows-2022 }
+          - { rid: win-x64, os: windows-2022, vcvars: x64 }
+          - { rid: win-x86, os: windows-2022, vcvars: x86 }
+          - { rid: win-arm64, os: windows-11-arm, vcvars: arm64 }
           - { rid: linux-x64, os: ubuntu-24.04 }
+          - { rid: linux-arm64, os: ubuntu-24.04-arm }
           - { rid: osx-x64, os: macos-15-intel }
           - { rid: osx-arm64, os: macos-15 }
     runs-on: ${{ matrix.os }}
@@ -33,38 +41,38 @@ jobs:
       - if: runner.os == 'Windows'
         shell: cmd
         run: |
-          set "ARCH=x64"
-          if "${{ matrix.rid }}"=="win-x86" set "ARCH=x86"
-          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" %ARCH% || exit /b 1
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.vcvars }} || exit /b 1
           dotnet run --file tools/BuildNative.cs -- ${{ matrix.rid }}
       - if: runner.os != 'Windows'
         run: dotnet run --file tools/BuildNative.cs -- ${{ matrix.rid }}
       - uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.rid }}
-          path: artifacts/native/runtimes/${{ matrix.rid }}/native/
+          path: artifacts/native/runtimes/
           if-no-files-found: error
 
   pack:
     needs: build
+    if: ${{ !cancelled() && (!inputs.custom || needs.build.result == 'success') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 11.0.x
-      - uses: actions/download-artifact@v4
+      - if: inputs.custom
+        uses: actions/download-artifact@v4
         with:
           pattern: binary-*
-          path: artifacts/downloads
-      - run: |
-          for dir in artifacts/downloads/binary-*; do
-            rid="${dir##*/binary-}"
-            mkdir -p "artifacts/native/runtimes/$rid"
-            mv "$dir" "artifacts/native/runtimes/$rid/native"
-          done
-          dotnet run --file tools/PackNative.cs
-          dotnet pack RayNetLib.cs -c Release -o native/feed -p:TreatWarningsAsErrors=true
+          path: artifacts/native/runtimes
+          merge-multiple: true
+      - if: inputs.custom
+        run: |
+          test "$(find artifacts/native/runtimes -type f | wc -l)" -eq 7
+          dotnet run --file tools/PackNative.cs -- --local
+      - if: ${{ !inputs.custom }}
+        run: dotnet run --file tools/PackNative.cs
+      - run: dotnet pack RayNetLib.cs -c Release -o native/feed -p:TreatWarningsAsErrors=true
       - uses: actions/upload-artifact@v4
         with:
           name: candidate-packages
@@ -73,6 +81,7 @@ jobs:
 
   verify:
     needs: pack
+    if: ${{ !cancelled() && needs.pack.result == 'success' }}
     strategy:
       fail-fast: false
       matrix: *desktop
@@ -99,11 +108,9 @@ jobs:
       - if: runner.os == 'Windows'
         shell: cmd
         run: |
-          set "ARCH=x64"
           set "DOTNET=dotnet"
-          if "${{ matrix.rid }}"=="win-x86" set "ARCH=x86"
           if "${{ matrix.rid }}"=="win-x86" set "DOTNET=artifacts\x86\dotnet.exe"
-          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" %ARCH% || exit /b 1
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.vcvars }} || exit /b 1
           set "CC=cl"
           %DOTNET% artifacts\abi\Check.dll || exit /b 1
           dotnet run --file Verify.cs -- --packed --runtime %DOTNET% --rid ${{ matrix.rid }}

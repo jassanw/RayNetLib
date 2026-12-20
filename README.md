@@ -21,7 +21,7 @@ See `docs/implementation.csv` for the C# operation associated with each symbol a
 
 ## Draw a frame
 
-Reference the package in a .NET 11 app. For a file-based app, add `#:package RayNetLib@0.1.0-alpha.2` above the following code once your NuGet source contains the package.
+Reference the package in a .NET 11 app. For a file-based app, add `#:package RayNetLib@0.1.0-alpha.3` above the following code once your NuGet source contains the package.
 
 ```csharp
 using RayNetLib;
@@ -51,10 +51,11 @@ it returns `false` for collinear segments, even when they share an endpoint.
 
 ## Build from source
 
-Install the .NET 11 SDK. First [build the native package or use the package from CI](docs/Native.md). Run the commands from the repository root.
+Install the .NET 11 SDK. The first command [packages the official raylib binaries](docs/Native.md). Skip it if you already have the matching native package in `native/feed`. Run the commands from the repository root.
 `RayNetLib.cs` contains the build settings and includes the library sources.
 
 ```sh
+dotnet run --file tools/PackNative.cs
 dotnet build RayNetLib.cs -c Release
 dotnet pack RayNetLib.cs -c Release -o artifacts
 dotnet run --file samples/Hello.cs
@@ -64,8 +65,8 @@ dotnet run --file samples/Studio.cs
 Hello changes the pointer color inside a triangle. Studio draws a textured rotating cube. Press Space to pause Studio or Escape to exit. Add `-- --smoke` to Studio to close after five frames.
 
 RayNetLib calls raylib directly through source-generated P/Invoke.
-[RayNetLib.Native](docs/Native.md) supplies the native assets built from the same raylib source revision as the bindings.
-The release workflow targets Windows x64 and x86, Linux x64, and macOS x64 and Arm64.
+[RayNetLib.Native](docs/Native.md) supplies the official raylib 6.0 binaries by default. You can also compile raylib from source for local development.
+The package targets Windows x64, x86 and Arm64, Linux x64 and Arm64, and macOS x64 and Arm64.
 Windowed apps need a display and graphics drivers.
 
 ## Verify the package
