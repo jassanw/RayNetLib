@@ -13,7 +13,7 @@ dotnet run --file benchmarks/PixelEdits.cs -c Release
 dotnet run --file benchmarks/Lifetimes.cs -c Release
 ```
 
-The first two commands use BenchmarkDotNet. [Bulk](../benchmarks/Bulk.cs) covers audio, transforms and collision. [PixelEdits](../benchmarks/PixelEdits.cs) measures CPU image edits. [Lifetimes](../benchmarks/Lifetimes.cs) measures resource tracking and disposal order, excluding native destruction.
+The first two commands use BenchmarkDotNet. [Bulk](../benchmarks/Bulk.cs) compares individual calls with batches for audio, transforms, 2D camera projection and collision searches. Segment searches place the only hit last to time a full scan. [PixelEdits](../benchmarks/PixelEdits.cs) measures CPU image edits. [Lifetimes](../benchmarks/Lifetimes.cs) measures resource tracking and disposal order, excluding native destruction.
 
 [GeometryWorkload](../benchmarks/GeometryWorkload.cs) measures 2D projection, unprojection, segment tests with mixed results and guaranteed crossings, and a cursor pick that combines them. Each row reports the operation count, checksum, managed bytes and nanoseconds per operation.
 

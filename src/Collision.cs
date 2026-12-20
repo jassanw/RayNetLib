@@ -19,16 +19,17 @@ public static partial class Collision
         }
     }
 
+    // raylib 6.0 CheckCollisionLines uses C's FLT_EPSILON for parallel segments.
+    private const float SegmentEpsilon = 1f / (1 << 23);
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryIntersectSegments(
         Vector2 startA, Vector2 endA, Vector2 startB, Vector2 endB, out Vector2 intersection)
     {
-        // Adapted from raylib 6.0 CheckCollisionLines, which uses C's FLT_EPSILON.
-        const float machineEpsilon = 1f / (1 << 23);
         Vector2 a = endA - startA;
         Vector2 b = endB - startB;
         float determinant = Cross(a, b);
-        if (MathF.Abs(determinant) >= machineEpsilon)
+        if (MathF.Abs(determinant) >= SegmentEpsilon)
         {
             Vector2 delta = startB - startA;
             float t = Cross(delta, b) / determinant;

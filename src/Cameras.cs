@@ -24,8 +24,7 @@ public readonly record struct Camera2D(Vector2 Offset, Vector2 Target, float Rot
 
     public Vector2 WorldToScreen(Vector2 point)
     {
-        GetTransform(out var x, out var y, out var translation, out _);
-        if (!float.IsFinite(translation.X) || !float.IsFinite(translation.Y))
+        if (!TryGetTransform(out var x, out var y, out var translation, out _))
         {
             return NativeMethods.GetWorldToScreen2D(point, Native);
         }
@@ -33,26 +32,81 @@ public readonly record struct Camera2D(Vector2 Offset, Vector2 Target, float Rot
         return x * point.X + y * point.Y + translation;
     }
 
+    public void WorldToScreenBatch(ReadOnlySpan<Vector2> source, Span<Vector2> destination)
+    {
+        Transform2D.ValidateDestination(source, destination);
+        if (TryGetTransform(out var x, out var y, out var translation, out _))
+        {
+            TransformPoints(source, destination, x, y, translation);
+            return;
+        }
+
+        var camera = Native;
+        for (int i = 0; i < source.Length; i++)
+        {
+            destination[i] = NativeMethods.GetWorldToScreen2D(source[i], camera);
+        }
+    }
+
     public Vector2 ScreenToWorld(Vector2 point)
     {
-        GetTransform(out var x, out var y, out var translation, out float cos);
+        if (!TryGetInverse(out var x, out var y, out var translation))
+        {
+            return NativeMethods.GetScreenToWorld2D(point, Native);
+        }
+
+        return x * point.X + y * point.Y + translation;
+    }
+
+    public void ScreenToWorldBatch(ReadOnlySpan<Vector2> source, Span<Vector2> destination)
+    {
+        Transform2D.ValidateDestination(source, destination);
+        if (TryGetInverse(out var x, out var y, out var translation))
+        {
+            TransformPoints(source, destination, x, y, translation);
+            return;
+        }
+
+        var camera = Native;
+        for (int i = 0; i < source.Length; i++)
+        {
+            destination[i] = NativeMethods.GetScreenToWorld2D(source[i], camera);
+        }
+    }
+
+    private static void TransformPoints(ReadOnlySpan<Vector2> source, Span<Vector2> destination,
+        Vector2 x, Vector2 y, Vector2 translation)
+    {
+        for (int i = 0; i < source.Length; i++)
+        {
+            var point = source[i];
+            destination[i] = x * point.X + y * point.Y + translation;
+        }
+    }
+
+    private bool TryGetInverse(out Vector2 x, out Vector2 y, out Vector2 translation)
+    {
+        if (!TryGetTransform(out x, out y, out translation, out float cos))
+        {
+            return false;
+        }
+
         // Keep raymath's Z scale and operation order for single-precision rounding.
         float z = (1f - cos) + cos;
         float invDet = 1f / ((x.X * y.Y - x.Y * y.X) * z);
-        if (!float.IsFinite(invDet) || invDet == 0 ||
-            !float.IsFinite(translation.X) || !float.IsFinite(translation.Y))
+        if (!float.IsFinite(invDet) || invDet == 0)
         {
-            return NativeMethods.GetScreenToWorld2D(point, Native);
+            return false;
         }
 
         var t = translation * z;
         translation = new Vector2(y.X * t.Y - y.Y * t.X, x.Y * t.X - x.X * t.Y) * invDet;
         x = new Vector2(y.Y, -x.Y) * z * invDet;
         y = new Vector2(-x.Y, x.X);
-        return x * point.X + y * point.Y + translation;
+        return true;
     }
 
-    private void GetTransform(out Vector2 x, out Vector2 y, out Vector2 translation, out float cos)
+    private bool TryGetTransform(out Vector2 x, out Vector2 y, out Vector2 translation, out float cos)
     {
         var camera = Native;
         float sin;
@@ -60,7 +114,9 @@ public readonly record struct Camera2D(Vector2 Offset, Vector2 Target, float Rot
         x = new Vector2(cos, sin) * camera.zoom;
         y = new Vector2(-x.Y, x.X);
         translation = camera.offset - (x * camera.target.X + y * camera.target.Y);
+        return float.IsFinite(translation.X) && float.IsFinite(translation.Y);
     }
+
 }
 
 public readonly record struct Camera3D(Vector3 Position, Vector3 Target, Vector3 Up,

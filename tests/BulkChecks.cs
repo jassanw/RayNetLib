@@ -19,6 +19,7 @@ internal static class BulkChecks
 
             CheckAudio(pcm);
             CheckGeometry(points);
+            CheckCameraBatch(new(new(30, 12), new(-1, 18), 35, -2.25f), points);
         }
         CheckAudio([short.MinValue, short.MaxValue, 0, 1, -1, 127, -128, short.MaxValue, short.MinValue]);
         CheckGeometry([new(-0f, +0f), new(float.NaN, 1), new(float.PositiveInfinity, float.NegativeInfinity)]);
@@ -26,6 +27,23 @@ internal static class BulkChecks
         Reject(() => Transform2D.Points(overlap.AsSpan(0, 3), default, overlap.AsSpan(1)));
         Reject(() => Transform2D.Directions(overlap.AsSpan(1), default, overlap));
         Reject(() => Transform2D.Points(overlap, default, overlap.AsSpan(0, 2)));
+        var camera = new Camera2D(new(45, 21), new(17, -40), 31.5f, 0.75f);
+        // Single-point method groups must still infer a delegate without an explicit type.
+        var project = camera.WorldToScreen;
+        var unproject = camera.ScreenToWorld;
+        Equal(project(Vector2.One), camera.WorldToScreen(Vector2.One));
+        Equal(unproject(Vector2.One), camera.ScreenToWorld(Vector2.One));
+        Reject(() => camera.WorldToScreenBatch(overlap.AsSpan(0, 3), overlap.AsSpan(1)));
+        Reject(() => camera.ScreenToWorldBatch(overlap.AsSpan(1), overlap));
+        Reject(() => camera.WorldToScreenBatch(overlap, overlap.AsSpan(0, 3)));
+        Reject(() => camera.ScreenToWorldBatch(overlap, overlap.AsSpan(0, 3)));
+        Reject(() => default(Camera2D).WorldToScreenBatch(overlap, overlap));
+        Reject(() => default(Camera2D).ScreenToWorldBatch(overlap, overlap));
+        CheckCameraBatch(camera, [Vector2.One, new(float.NaN, 1), new(2, float.PositiveInfinity)]);
+        CheckCameraBatch(camera with { Zoom = float.Epsilon }, [Vector2.Zero, Vector2.One]);
+        CheckCameraBatch(camera with { Zoom = float.MaxValue }, [Vector2.Zero, Vector2.One]);
+        CheckSegmentSearch();
+        Console.WriteLine("Batch camera transforms and segment search matched single calls.");
         float[] audio = [1, 2];
         Reject(() => AudioSamples.ConvertPcm16(MemoryMarshal.Cast<float, short>(audio)[..2], audio));
         Reject(() => AudioSamples.ConvertPcm16([1, 2, 3], audio));
@@ -51,6 +69,110 @@ internal static class BulkChecks
 
         Console.WriteLine("Bulk audio, transforms and rectangle searches passed.");
     }
+
+    private static void CheckCameraBatch(Camera2D camera, Vector2[] points)
+    {
+        var output = new Vector2[points.Length + 2];
+        foreach (bool inverse in new[] { false, true })
+        {
+            output.AsSpan().Fill(Vector2.One);
+            var inPlace = points.ToArray();
+            if (inverse)
+            {
+                camera.ScreenToWorldBatch(points, output.AsSpan(1));
+                camera.ScreenToWorldBatch(inPlace, inPlace);
+            }
+            else
+            {
+                camera.WorldToScreenBatch(points, output.AsSpan(1));
+                camera.WorldToScreenBatch(inPlace, inPlace);
+            }
+
+            for (int i = 0; i < points.Length; i++)
+            {
+                var expected = inverse ? camera.ScreenToWorld(points[i]) : camera.WorldToScreen(points[i]);
+                Equal(output[i + 1], expected);
+                Equal(inPlace[i], expected);
+            }
+
+            if (output[0] != Vector2.One || output[^1] != Vector2.One)
+            {
+                throw new InvalidDataException("Camera transform overrun.");
+            }
+        }
+    }
+
+    private static void CheckSegmentSearch()
+    {
+        var misses = (new Vector2(2, -1), new Vector2(2, 1));
+        var segments = new (Vector2 Start, Vector2 End)[65];
+        Array.Fill(segments, misses);
+        for (int length = 0; length <= segments.Length; length++)
+        {
+            var slice = segments.AsSpan(0, length);
+            Compare(Vector2.Zero, Vector2.UnitX, slice);
+            for (int index = 0; index < length; index++)
+            {
+                slice[index] = (Vector2.UnitX, Vector2.One);
+                if (index + 1 < length)
+                {
+                    slice[index + 1] = (new(0.25f, -1), new(0.25f, 1));
+                }
+
+                Compare(Vector2.Zero, Vector2.UnitX, slice);
+                slice.Fill(misses);
+            }
+        }
+
+        const float epsilon = 1f / (1 << 23);
+        Compare(Vector2.Zero, Vector2.UnitX,
+        [
+            (Vector2.Zero, Vector2.Zero),
+            (Vector2.Zero, Vector2.UnitX),
+            (Vector2.Zero, new(0, float.NaN)),
+            (Vector2.UnitX, new(1, MathF.BitDecrement(epsilon))),
+            (Vector2.UnitX, new(1, -epsilon)),
+            (Vector2.Zero, Vector2.One),
+            (Vector2.Zero, Vector2.One),
+            (Vector2.Zero, Vector2.One)
+        ]);
+
+        var random = new Random(89);
+        Vector2 Point() => new(random.NextSingle() * 200 - 100, random.NextSingle() * 200 - 100);
+        for (int trial = 0; trial < 512; trial++)
+        {
+            foreach (ref var segment in segments.AsSpan())
+            {
+                segment = (Point(), Point());
+            }
+
+            Compare(Point(), Point(), segments.AsSpan(trial % segments.Length));
+        }
+
+        static void Compare(Vector2 start, Vector2 end, ReadOnlySpan<(Vector2 Start, Vector2 End)> candidates)
+        {
+            int expected = -1;
+            Vector2 point = default;
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                var segment = candidates[i];
+                if (Collision.TryIntersectSegments(start, end, segment.Start, segment.End, out point))
+                {
+                    expected = i;
+                    break;
+                }
+            }
+
+            int index = Collision.IndexOfIntersectingSegment(start, end, candidates, out var actual);
+            if (index != expected)
+            {
+                throw new InvalidDataException($"Expected segment {expected}, got {index}.");
+            }
+
+            Equal(actual, point);
+        }
+    }
+
 
     private static void CheckAudio(short[] pcm)
     {

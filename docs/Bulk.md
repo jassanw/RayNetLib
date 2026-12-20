@@ -32,6 +32,34 @@ int first = Collision.IndexOfContainedPoint(new Rect(0, 0, 4, 5), points);
 The first point moves to `(3, 4)`, so the search returns `0`. The rectangle includes the left and top edges and excludes the right and bottom edges.
 If no point lies inside, the search returns `-1`.
 
+## Project a batch of points
+
+The batch methods on `Camera2D` calculate the camera transform once per call. They use the same rounding and zoom checks as the single-point methods. The destination can start at the same element as the source or use separate storage. It must have room for all points. Extra elements stay unchanged.
+
+```csharp
+var camera = new Camera2D(new(320, 180), Vector2.Zero, Rotation: 15, Zoom: 2);
+Span<Vector2> points = [new(1, 2), new(3, 4)];
+camera.WorldToScreenBatch(points, points);
+camera.ScreenToWorldBatch(points, points);
+```
+
+## Find the first intersecting segment
+
+`Collision.IndexOfIntersectingSegment` returns the first match in input order, even if another intersection is closer to the start. A miss returns `-1` and sets the output to `Vector2.Zero`. Endpoint contact counts. Parallel and collinear segments miss.
+
+```csharp
+ReadOnlySpan<(Vector2 Start, Vector2 End)> walls =
+[
+    (new(8, -1), new(8, 1)),
+    (new(2, -1), new(2, 1))
+];
+int index = Collision.IndexOfIntersectingSegment(Vector2.Zero, new(10, 0), walls, out var hit);
+```
+
+Here `index` is 0 and `hit` is (8, 0). For short searches or a likely hit near the start, a loop over `TryIntersectSegments` can be faster.
+
+## Draw instances
+
 For 3D instancing, pass the `Matrix4x4` span directly to `Frame.DrawInstances`. RayNetLib converts the matrices to raylib's field order.
 
 [Audio, geometry, and matrix benchmarks](../benchmarks/Bulk.cs)

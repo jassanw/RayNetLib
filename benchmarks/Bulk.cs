@@ -52,6 +52,66 @@ Measure("directions", points.Length, 1025, transformed, Array.ConvertAll(points,
     () => Directions(points, matrix, transformed),
     () => Transform2D.Directions(points, matrix, transformed));
 
+foreach (int count in new[] { 32, points.Length })
+{
+    MeasureGeometry(count);
+}
+
+void MeasureGeometry(int count)
+{
+    var camera = new Camera2D(new(320, 180), new(20, 75), 35, 1.25f);
+    var source = points[..count];
+    var output = new Vector2[count];
+    int iterations = 4_194_304 / count;
+    Measure($"project{count}", count, iterations, output, Array.ConvertAll(source, camera.WorldToScreen),
+        () =>
+        {
+            for (int i = 0; i < source.Length; i++)
+            {
+                output[i] = camera.WorldToScreen(source[i]);
+            }
+        },
+        () => camera.WorldToScreenBatch(source, output));
+
+    Measure($"unproject{count}", count, iterations, output, Array.ConvertAll(source, camera.ScreenToWorld),
+        () =>
+        {
+            for (int i = 0; i < source.Length; i++)
+            {
+                output[i] = camera.ScreenToWorld(source[i]);
+            }
+        },
+        () => camera.ScreenToWorldBatch(source, output));
+
+    var segments = new (Vector2 Start, Vector2 End)[count];
+    for (int i = 0; i < count; i++)
+    {
+        segments[i] = (source[i] + Vector2.UnitY, new Vector2(random.NextSingle(), 1 + random.NextSingle()));
+    }
+
+    segments[^1] = (new(0.5f, -1), new(0.5f, 1));
+    var result = new (int Index, Vector2 Point)[1];
+    Measure($"segments{count}", count, iterations, result, [(count - 1, new Vector2(0.5f, 0))],
+        () =>
+        {
+            for (int i = 0; i < segments.Length; i++)
+            {
+                var segment = segments[i];
+                if (Collision.TryIntersectSegments(Vector2.Zero, Vector2.UnitX, segment.Start, segment.End, out var point))
+                {
+                    result[0] = (i, point);
+                    return;
+                }
+            }
+        },
+        () =>
+        {
+            int index = Collision.IndexOfIntersectingSegment(Vector2.Zero, Vector2.UnitX, segments, out var point);
+            result[0] = (index, point);
+        });
+}
+
+
 Rect bounds = new(1, 1, 2, 2);
 points[^1] = new(1, 1);
 int[] hit = [0];
@@ -120,7 +180,16 @@ static void Matrices(ReadOnlySpan<Matrix4x4> input, Span<N.Matrix> output)
 static void Measure<T>(string name, int count, int iterations, T[] output, T[] expected,
     Action baseline, Action batch, Action? reset = null) where T : unmanaged
 {
-    for (int i = 0; i < 64; i++) { baseline(); batch(); }
+    long warmup = Stopwatch.GetTimestamp();
+    do
+    {
+        for (int i = 0; i < 64; i++)
+        {
+            baseline();
+            batch();
+        }
+    } while (Stopwatch.GetElapsedTime(warmup).TotalMilliseconds < 250);
+
     for (int round = 0; round < 6; round++)
     {
         Run(round, round % 2 == 0);

@@ -87,8 +87,8 @@ GetScreenToWorldRay,generated,native,Window.ScreenToRay,DesktopChecks.cs,win-x64
 GetScreenToWorldRayEx,generated,native,Camera3D.ScreenToRay,DesktopChecks.cs,win-x64|win-x86
 GetWorldToScreen,generated,native,Window.WorldToScreen,DesktopChecks.cs,win-x64|win-x86
 GetWorldToScreenEx,generated,native,Camera3D.WorldToScreen,DesktopChecks.cs,win-x64|win-x86
-GetWorldToScreen2D,generated,native,Camera2D.WorldToScreen,DesktopChecks.cs,win-x64|win-x86
-GetScreenToWorld2D,generated,native,Camera2D.ScreenToWorld,DesktopChecks.cs,win-x64|win-x86
+GetWorldToScreen2D,generated,native,Camera2D.WorldToScreen|Camera2D.WorldToScreenBatch,DesktopChecks.cs,win-x64|win-x86
+GetScreenToWorld2D,generated,native,Camera2D.ScreenToWorld|Camera2D.ScreenToWorldBatch,DesktopChecks.cs,win-x64|win-x86
 GetCameraMatrix,generated,native,Camera3D.ViewMatrix,DrawingChecks.cs,win-x64|win-x86
 GetCameraMatrix2D,generated,native,Camera2D.Matrix,DesktopChecks.cs,win-x64|win-x86
 SetTargetFPS,generated,native,Window.SetTargetFps,Checks.cs,win-x64|win-x86

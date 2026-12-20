@@ -12,7 +12,7 @@ public static class Transform2D
     public static void Directions(ReadOnlySpan<Vector2> source, Matrix3x2 matrix, Span<Vector2> destination) =>
         Transform(source, matrix, destination, translate: false);
 
-    private static void Transform(ReadOnlySpan<Vector2> source, Matrix3x2 matrix, Span<Vector2> destination, bool translate)
+    internal static void ValidateDestination(ReadOnlySpan<Vector2> source, Span<Vector2> destination)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, source.Length, nameof(destination));
         destination = destination[..source.Length];
@@ -20,7 +20,12 @@ public static class Transform2D
         {
             throw new ArgumentException("Overlapping spans must start at the same element.", nameof(destination));
         }
+    }
 
+    private static void Transform(ReadOnlySpan<Vector2> source, Matrix3x2 matrix, Span<Vector2> destination, bool translate)
+    {
+        ValidateDestination(source, destination);
+        destination = destination[..source.Length];
         int i = 0;
         if (Vector128.IsHardwareAccelerated && source.Length >= 2)
         {
