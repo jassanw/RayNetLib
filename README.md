@@ -1,0 +1,70 @@
+# RayNetLib
+
+RayNetLib is a .NET 11 and C# 15 wrapper for [raylib 6.0](https://github.com/raysan5/raylib/releases/tag/6.0).
+This first release covers a window, basic 2D drawing, RGBA colors, polygon hit testing and segment intersections.
+
+## Draw a frame
+
+Reference the package in a .NET 11 app. For a file-based app, add `#:package RayNetLib@0.1.0-alpha.1` above the following code once your NuGet source contains the package.
+
+```csharp
+using RayNetLib;
+
+using var window = new Window(800, 450, "RayNetLib");
+window.SetTargetFps(60);
+
+while (!window.ShouldClose)
+{
+	using var frame = window.BeginFrame(new Color(23, 29, 44));
+	frame.DrawCircle(window.MousePosition, 12, new Color(70, 226, 175));
+	frame.DrawText("Move the mouse", 24, 24, 20, Color.White);
+}
+```
+
+Create one window on the main thread. Use it and dispose it on that thread.
+`BeginFrame` clears the background. Disposing the frame presents it and polls input.
+Keep the frame inside the loop so each iteration ends before the next one starts.
+
+Positions use `System.Numerics.Vector2`. Pass arrays, slices or stack buffers to
+`DrawLineStrip` and `Collision.ContainsPoint`. A line strip connects consecutive points.
+Repeat the first point at the end to close the outline. Polygon hit testing closes the polygon for you.
+`Collision.TryIntersectSegments` returns a single crossing point. Following
+[raylib's intersection rules](https://github.com/raysan5/raylib/blob/6.0/src/rshapes.c#L2156-L2182),
+it returns `false` for collinear segments, even when they share an endpoint.
+`Color` defaults to opaque when you supply RGB. `ToRgba()` returns `0xRRGGBBAA`.
+
+## Build from source
+
+Install the .NET 11 SDK. Run the commands from the repository root.
+`RayNetLib.cs` contains the build settings and includes the library sources.
+
+```sh
+dotnet build RayNetLib.cs -c Release
+dotnet pack RayNetLib.cs -c Release -o artifacts
+dotnet run --file samples/Hello.cs
+```
+
+The sample changes the pointer color inside a triangle. Press Escape to exit.
+
+RayNetLib calls raylib directly through source-generated P/Invoke.
+[Raylib-cs 8.1.0](https://www.nuget.org/packages/Raylib-cs/8.1.0) supplies only the native assets.
+Desktop binaries are available for Windows x64 and x86, Linux x64, and macOS x64 and Arm64.
+Windowed apps need a display and graphics drivers.
+
+## Verify the package
+
+```sh
+dotnet run --file Verify.cs
+dotnet run --file Verify.cs -- --window
+```
+
+Each run packs the library and builds a consumer against the local package in an isolated NuGet cache.
+The default checks run without a display. They test color conversion, collision results and managed allocations.
+The optional window check opens and closes a window, draws several frames and reopens the window.
+The allocation checks count bytes on the calling thread after warmup. They exclude native and GPU memory.
+
+Run the polygon benchmark in Release mode with BenchmarkDotNet's in-process toolchain.
+
+```sh
+dotnet run --file benchmarks/Geometry.cs -c Release -- --filter "*" --inProcess
+```

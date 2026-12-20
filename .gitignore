@@ -1,0 +1,7 @@
+.audit/
+.vs/
+bin/
+obj/
+artifacts/
+BenchmarkDotNet.Artifacts/
+*.user
