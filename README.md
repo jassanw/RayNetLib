@@ -79,7 +79,7 @@ dotnet run --file tools/GenerateBindings.cs -- --check
 dotnet run --file tools/AuditCoverage.cs -- --check
 ```
 
-By default `Verify.cs` packs the library, copies the staged native package and builds a consumer against both in an isolated NuGet cache. Use `--packed` to check an existing pair.
+By default `Verify.cs` packs the library, copies the staged native package and builds a consumer against both in an isolated NuGet cache. Use `--packed` to check an existing pair. Add `--also-scalar` to repeat the pixel tests in a process with hardware intrinsics disabled.
 The default checks cover geometry, images, Unicode, files, native buffers, wave data and file callbacks without opening a display.
 The window checks require desktop OpenGL and exercise rendering, readback, animation, input replay and reopening. The audio checks require an output device and mute the raylib mixer. Run either option independently or combine them.
 The allocation checks count bytes on the calling thread after warmup. They exclude native and GPU memory.

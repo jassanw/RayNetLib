@@ -146,7 +146,7 @@ These are proposed regression budgets. See the [release audit](docs/ReleaseAudit
 
 ## Native distribution and performance
 
-**M1 passed on Windows x64 and x86. M2 packages seven official binaries. Windows Arm64, Linux and macOS still need matching host runs.** The [measurement report](docs/Performance.md) covers P01 through P05, a focused P07 review, the P08 compiler experiment and a Windows x64 P09 smoke test. P06 starts with pixel operations. The wider ownership and AOT checks and P10 remain open.
+**M1 passed on Windows x64 and x86. M2 packages seven official binaries. Windows Arm64, Linux and macOS still need matching host runs.** The [measurement report](docs/Performance.md) covers P01 through P05, a focused P07 review, the P08 compiler experiment and a Windows x64 P09 smoke test. Broader ownership and AOT checks and P10 remain open.
 
 Keep .NET 11 and C# 15 as the shipping target. Use the public API and package at `a8bdef9` as the compatibility baseline. Keep the native binaries identical across managed performance comparisons. Document the runtime, inputs, expected output, allocations and spread. Accept a throughput change only if it repeats outside the noise across at least five alternating pairs. A reduction in measured allocations with identical behavior can stand on its own. Retain the existing 5% regression investigation threshold.
 
@@ -171,6 +171,8 @@ Preserve upstream codec defaults and automatic frame control. M3 and FLAC change
 | P10 | Compare Raylib-cs and Hexa.NET.Raylib | Run equivalent public operations in separate processes. Record package versions, native hashes and output checks. |
 
 ## P06. SIMD for bulk operations
+
+P06.1 through P06.3 cover RGBA8 inversion and exact replacement. The [pixel measurements](docs/Performance.md#p06-rgba8-image-edits) record the Windows x64 and x86 evidence for P06.7 through P06.9. Audio, geometry, collision and Arm64 measurements remain open.
 
 Start with existing public methods. Keep a scalar reference and the same native library for every comparison. An API addition needs a use case that cannot be expressed efficiently through the existing API.
 

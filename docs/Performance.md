@@ -37,6 +37,43 @@ The script builds the same library sources with SDK 11, targeting .NET 10 with C
 
 All 36 timed batches produced the expected checksums and measured zero managed bytes. The .NET 11 x64 JIT listing shows a native call in each loop. The regular and suppressed benchmark methods occupied 180 and 90 bytes respectively. The small code size does not establish a timing win. This was a shared Windows machine with concurrent build activity. The timings overlap, so the shipping imports retain their normal GC transitions.
 
+## P06. RGBA8 image edits
+
+`Image.Invert()` and `Image.ReplaceColor()` now edit single-level RGBA8 images in place. The existing edit guard still rejects disposed owners and mipmaps. Other formats use the original native calls. The [raylib implementation](https://github.com/raysan5/raylib/blob/dbc56a87da87d973a9c5baa4e7438a9d20121d28/src/rtextures.c#L2767) allocates a color buffer and replaces the original image data. Keeping the storage avoids that work. Native heap use was not independently measured.
+
+Inversion flips RGB bits in groups of four pixels and handles leftover pixels one at a time. Processing an overlapping final vector would invert some pixels twice. Replacement compares all four bytes through the runtime's `Span<uint>.Replace`. Both operations use the in-memory byte order of `Color`.
+
+### Results
+
+Each cell gives median microseconds per call and the range across six runs. The machine was an Intel Core i7-1365U running Windows, SDK 11.0.100 and .NET 11.0.0. The baseline DLL was built from `5217efe`, which already used the official native library. The same benchmark and native library ran in all three configurations for each architecture.
+
+| Process | Operation | Pixels | Prior wrapper | In place, intrinsics off | In place, intrinsics on |
+| --- | --- | ---: | ---: | ---: | ---: |
+| x64 | Invert | 4,099 | 19.08 (15.19 to 55.05) | 3.11 (2.71 to 4.91) | 0.77 (0.41 to 0.99) |
+| x64 | Replace | 4,099 | 18.98 (12.90 to 67.82) | 3.76 (3.02 to 6.46) | 0.64 (0.41 to 1.74) |
+| x64 | Invert | 262,147 | 1724.20 (1278.91 to 1962.52) | 179.82 (149.11 to 226.23) | 70.11 (21.84 to 132.94) |
+| x64 | Replace | 262,147 | 1861.97 (1369.62 to 3149.03) | 244.43 (196.91 to 397.65) | 39.61 (21.75 to 142.03) |
+| x86 | Invert | 4,099 | 22.89 (20.31 to 27.93) | 3.10 (1.46 to 7.54) | 0.76 (0.55 to 0.91) |
+| x86 | Replace | 4,099 | 31.14 (28.13 to 38.53) | 3.54 (1.71 to 5.03) | 0.71 (0.39 to 4.68) |
+| x86 | Invert | 262,147 | 2190.41 (1865.58 to 2547.23) | 189.24 (97.74 to 234.14) | 49.94 (27.52 to 354.78) |
+| x86 | Replace | 262,147 | 2518.83 (2176.49 to 3103.93) | 343.37 (131.14 to 401.53) | 55.06 (26.65 to 249.68) |
+
+The accelerated implementation beat the prior wrapper across all measured ranges, including the 3 and 17 pixel cases. At 262,147 pixels on x64 the overall median improvements were 24.6× for inversion and 47.0× for replacement. The in-place implementation alone accounts for much of the gain. Enabling intrinsics improved the x64 medians by another 2.6× and 6.2× respectively. Disabling intrinsics affects the entire process. The x86 ranges overlap for some comparisons with the scalar path, and the small inputs show no consistent SIMD advantage. Treat the magnitudes as workload-specific. Arm64 performance still needs a matching host.
+
+All 288 timed batches reported zero managed bytes and passed full pixel comparisons. Independent package tests exercise lengths 1 through 65, transparent pixels, identical RGB with different alpha, a second inversion, RGB conversion, mipmaps and disposal. The check also performs 1,000 warmed pairs with zero managed bytes. The normal JIT listing shows `vpxor` for inversion and a call to the runtime replacement helper. A separate diagnostic run with ReadyToRun disabled shows `vpcmpeqd` and `vpblendvb` in that helper. The forced scalar runs use no vector pixel loops.
+
+### Reproduction
+
+Build `RayNetLib.dll` in a separate checkout at `5217efe` with the official package, or extract it from a matching baseline package. From the current checkout use PowerShell 7 and the same .NET 11 runtime throughout each comparison.
+
+```powershell
+./benchmarks/ComparePixels.ps1 -Baseline path/to/previous/RayNetLib.dll
+./benchmarks/ComparePixels.ps1 -Baseline path/to/previous/RayNetLib.dll -Runtime path/to/x86/dotnet.exe
+dotnet run --file Verify.cs -- --also-scalar
+```
+
+The [driver](../benchmarks/ComparePixels.ps1) reverses execution order each round, disables tiering, checks the actual hardware acceleration flag and saves hashes, process logs and a CSV under `artifacts/pixels-*/`. The [workload](../benchmarks/Pixels.cs) alternates two alpha values on a single scanline. It toggles one color for replacement and validates every output pixel after an odd number of calls. Setup, warmup, readback and checksums run outside the timer. For disassembly, set `DOTNET_JitDisasm` to `*Run* *Invert* *Replace*` and `DOTNET_TieredCompilation` to `0` in a separate process. Set `DOTNET_ReadyToRun=0` there to inspect the runtime helper.
+
 ## P07 through P09. Safety and deployment
 
 The focused ownership review followed the temporary UTF-8 buffer through each synchronous call. The shader methods release the rental on return and on exceptions. The line splitter copies returned text and releases native lines before the input rental expires. A broader ownership review remains open.
@@ -56,10 +93,10 @@ dotnet publish tests/AotSmoke.cs -c Release -r win-x64 -o artifacts/aot
 ./artifacts/aot/AotSmoke.exe
 ```
 
-The published x64 executable passed polygon and image readback checks. Its raylib DLL matched the packaged native build. This covers the two exercised paths on Windows x64. Other AOT workloads and platforms remain open.
+The published x64 executable passed polygon, image readback, inversion and replacement checks. Its raylib DLL matched the packaged official build. This covers the exercised paths on Windows x64. Other AOT workloads and platforms remain open.
 
 ## Native milestone evidence
 
 The Windows x64 and x86 consumers passed the package, OpenGL, input replay and muted mixer tests with RayNetLib.Native. Both libraries exported 600 functions and passed 763 ABI facts plus by-value probes. The deliberately incorrect offset failed on both. The SDK package validator compared the managed package against `a8bdef9` with parameter-name checking enabled. The only package dependency is now RayNetLib.Native.
 
-The five-target build and verification matrix is defined in [CI](../.github/workflows/native.yml). The Windows host could validate the workflow structure, the missing-target gate and a misplaced x86 binary. The Linux and macOS builds, C probes and consumers still require their hosts. The previous [release audit](ReleaseAudit.md) describes a different binary provider.
+The official package includes seven runtime assets. Static export inspection found all 600 expected names in each. The x64 and x86 Windows probes and consumers passed with the official package. Strict API validation against alpha.2 included parameter names. A separate Windows x64 source build passed its isolated consumer. The [CI matrix](../.github/workflows/native.yml) still needs to run on Windows Arm64, Linux and macOS. The previous [release audit](ReleaseAudit.md) describes a different binary provider.

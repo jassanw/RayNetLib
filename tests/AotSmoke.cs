@@ -10,6 +10,10 @@ if (!Collision.ContainsPoint(square, new Vector2(3, 4)) ||
     Collision.ContainsPoint(square, new Vector2(12, 8)))
     throw new InvalidOperationException("Polygon interop failed.");
 
-using var image = Image.Solid(4, 4, Color.White);
+using var image = Image.Solid(5, 3, Color.White);
 if (image[2, 1] != Color.White) throw new InvalidOperationException("Image readback failed.");
-Console.WriteLine("Native AOT polygon and image smoke passed.");
+image.Invert();
+image.ReplaceColor(Color.Black, new Color(42, 9, 37, 10));
+if (image[0, 0] != new Color(42, 9, 37, 10) || image[4, 2] != image[0, 0])
+    throw new InvalidOperationException("RGBA edit failed.");
+Console.WriteLine("Native AOT polygon, image and RGBA edit smoke passed.");
