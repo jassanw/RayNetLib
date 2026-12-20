@@ -8,6 +8,9 @@
 #:include ModelChecks.cs
 #:include DesktopChecks.cs
 #:include EventChecks.cs
+#:include InputChecks.cs
+#:include DrawingChecks.cs
+#:include PixelChecks.cs
 
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -18,6 +21,7 @@ Check(color.ToRgba() == 0xf1325476u);
 Check(Color.FromRgba(0xf1325476u) == color);
 Check(new Color(1, 2, 3).A == 255);
 Throws<ArgumentException>(() => new Window(320, 180, "title\0suffix"));
+Throws<InvalidOperationException>(() => default(Frame).Clear(Color.Black));
 Throws<InvalidOperationException>(() => default(Frame).DrawCircle(Vector2.Zero, 1, Color.White));
 
 ReadOnlySpan<Vector2> square = stackalloc Vector2[] { new(0, 0), new(8, 0), new(8, 8), new(0, 8) };
@@ -42,6 +46,8 @@ for (int batch = 0; batch < 5; batch++)
 }
 
 DesktopChecks.Headless();
+DrawingChecks.Headless();
+PixelChecks.Headless();
 GraphicsChecks.Headless();
 MediaChecks.Headless();
 CallbackChecks.Headless();
@@ -105,7 +111,10 @@ static void CheckWindow()
     }
 
     DesktopChecks.Windowed(window);
+    DrawingChecks.Windowed(window);
+    PixelChecks.Windowed(window);
     EventChecks.Windowed(window);
+    InputChecks.Windowed(window);
     GraphicsChecks.Windowed(window);
     ModelChecks.Windowed(window);
     MediaChecks.Windowed(window);

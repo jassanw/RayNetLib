@@ -1,0 +1,302 @@
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Text;
+using RayNetLib;
+
+public static class PixelChecks
+{
+    private static readonly Color Red = new(255, 0, 0);
+    private static readonly Color Blue = new(0, 0, 255);
+
+    public static void Headless()
+    {
+        var directory = Directory.CreateTempSubdirectory("RayNetLib-pixels-");
+        try
+        {
+            var raw = Path.Join(directory.FullName, "pair.raw");
+            File.WriteAllBytes(raw, [42, 255, 0, 0, 255, 0, 0, 255, 255]);
+            using var image = Image.LoadRaw(raw, 2, 1, PixelFormat.R8G8B8A8, headerSize: 1);
+            Check(image[0, 0] == Red && image[1, 0] == Blue);
+            var path = Path.Join(directory.FullName, "pair.png");
+            Check(image.Save(path));
+            using var copy = Image.Load(path);
+            Check(copy[1, 0] == Blue);
+            var code = Path.Join(directory.FullName, "pair.h");
+            Check(copy.ExportAsCode(code) && new FileInfo(code).Length > 0);
+            var gif = Convert.FromHexString("47494638396101000100800000FF00000000FF" +
+                "2C0000000001000100000202440100" + "2C00000000010001000002024C01003B");
+            var animation = Path.Join(directory.FullName, "two.gif");
+            File.WriteAllBytes(animation, gif);
+            CheckFrames(Image.LoadAnimation(animation));
+            CheckFrames(Image.DecodeAnimation(".gif", gif));
+        }
+        finally { directory.Delete(recursive: true); }
+
+        CheckGenerators();
+        CheckEdits();
+        CheckPainting();
+
+        Span<byte> bytes = stackalloc byte[4];
+        var note = new Rune(0x1d11e);
+        Check(Text.Encode(note, bytes) == 4 && bytes.SequenceEqual("𝄞"u8));
+        Check(Text.ReadFirst(bytes, out int used) == note && used == 4);
+        Check(Text.Replace("aaa", "a", "++") == "++++++");
+        Check(Text.ReplaceBetween("<b>", "<", ">", "long") == "<long>");
+        Check(Text.Insert("ac", "b", 1) == "abc");
+        Console.WriteLine("Raw pixels, animation frames, edits, drawing and text passed.");
+    }
+
+    private static void CheckFrames(Image[] frames)
+    {
+        try
+        {
+            Check(frames.Length == 2 && frames[0][0, 0] == Red && frames[1][0, 0] == Blue);
+            frames[0].Clear(Color.White);
+            Check(frames[1][0, 0] == Blue);
+        }
+        finally { foreach (var frame in frames) frame.Dispose(); }
+    }
+
+    private static void CheckGenerators()
+    {
+        using var linear = Image.GradientLinear(16, 16, 0, Red, Blue);
+        using var radial = Image.GradientRadial(16, 16, 0.25f, Red, Blue);
+        using var square = Image.GradientSquare(16, 16, 0.25f, Red, Blue);
+        Check(linear[0, 0] != linear[15, 15]);
+        Check(radial[8, 8] != radial[0, 0] && square[8, 8] != square[0, 0]);
+        using var noise = Image.WhiteNoise(16, 16, 0.5f);
+        using var perlin = Image.PerlinNoise(16, 16, 1, 2, 3);
+        using var cellular = Image.Cellular(16, 16, 4);
+        var pixels = new Color[256];
+        foreach (var source in new[] { noise, perlin, cellular })
+        {
+            source.CopyColorsTo(pixels);
+            Check(pixels.All(c => c.R == c.G && c.G == c.B && c.A == 255));
+            Check(pixels.Any(c => c != pixels[0]));
+        }
+        using var text = Image.TextPattern(4, 2, "AB");
+        Check(text[0, 0].R == 65 && text[1, 0].R == 66 && text[2, 0].R == 0);
+    }
+
+    private static void CheckEdits()
+    {
+        using var image = Image.Solid(9, 6, default);
+        image.DrawRectangle(1, 2, 3, 2, Red);
+        image.AlphaCrop(0.5f);
+        Check(image.Width == 3 && image.Height == 2);
+        image.PadToPowerOfTwo(Blue);
+        Check(image.Width == 4 && image[3, 1] == Blue);
+        image.FlipHorizontal();
+        Check(image[0, 0] == Blue);
+        image.RotateClockwise();
+        Check(image.Width == 2 && image.Height == 4);
+        image.RotateCounterclockwise();
+        Check(image.Width == 4 && image[0, 1] == Blue);
+        using var red = image.Channel(0);
+        Check(red[0, 0].R == 0 && red[1, 0].R == 255);
+        Span<Color> values = stackalloc Color[8];
+        red.CopyColorsTo(values);
+        Check(values[0].R == 0 && values[1].R == 255);
+        image.ResizeCanvas(8, 8, 2, 1, Color.Black);
+        Check(image[2, 1] == Blue && image[0, 0] == Color.Black);
+        image.Resize(16, 16);
+        image.Rotate(45);
+        Check(image.Width > 16 && image.Height > 16);
+
+        using var tint = Image.Solid(8, 8, Color.White);
+        tint.Tint(Red);
+        Check(tint[0, 0] == Red);
+        tint.ReplaceColor(Red, Blue);
+        Check(tint[0, 0] == Blue);
+        tint.Invert();
+        Check(tint[0, 0] == new Color(255, 255, 0));
+        tint.AdjustBrightness(25);
+        Check(tint[0, 0].B > 0);
+        tint.AdjustContrast(50);
+        Check(tint[0, 0].B < 25);
+        tint.Grayscale();
+        Check(tint.Format == PixelFormat.Grayscale);
+        using var alpha = Image.Solid(8, 8, Red);
+        using var mask = Image.Solid(8, 8, new Color(128, 128, 128));
+        mask[0, 0] = Color.Black;
+        alpha.ApplyMask(mask);
+        Check(alpha[0, 0].A == 0);
+        alpha.AlphaClear(Blue, 0.1f);
+        Check(alpha[0, 0] == Blue);
+        alpha.AlphaPremultiply();
+        Check(alpha[4, 4].R is > 120 and < 135);
+        alpha.Convolve([0, 0, 0, 0, 1, 0, 0, 0, 0]);
+        Check(alpha[0, 0].B == 255);
+        alpha.BlurGaussian(1);
+        Check(alpha[1, 0].B != 0);
+        alpha.Dither(5, 6, 5, 0);
+        Check(alpha.Format == PixelFormat.R5G6B5);
+        using var mip = Image.Solid(8, 8, Red);
+        mip.GenerateMipmaps();
+        Check(mip.Mipmaps == 4);
+    }
+
+    private static void CheckPainting()
+    {
+        using var image = Image.Solid(32, 32, Color.Black);
+        Vector2 a = new(3, 3), b = new(3, 25), c = new(25, 3);
+        void Paint(Action draw, [CallerArgumentExpression(nameof(draw))] string? expression = null)
+        {
+            image.Clear(Color.Black);
+            draw();
+            Span<Color> pixels = stackalloc Color[1024];
+            image.CopyColorsTo(pixels);
+            Check(pixels.ContainsAnyExcept(Color.Black), expression);
+        }
+        Paint(() => image.DrawPixel(a, Red));
+        Paint(() => image.DrawLine(3, 3, 25, 25, Blue));
+        Paint(() => image.DrawLine(a, b, Red));
+        Paint(() => image.DrawLine(a, c, 2, Red));
+        Paint(() => image.DrawCircle(15, 15, 6, Red));
+        Paint(() => image.DrawCircle(new(15, 15), 6, Red));
+        Paint(() => image.DrawCircleLines(15, 15, 6, Blue));
+        Paint(() => image.DrawCircleLines(new(15, 15), 6, Blue));
+        Paint(() => image.DrawRectangle(a, new(4, 6), Red));
+        Paint(() => image.DrawRectangle(new(1, 2, 5, 5), Blue));
+        Paint(() => image.DrawRectangleLines(new(1, 2, 5, 5), 1, Blue));
+        Paint(() => image.DrawTriangle(a, b, c, Red));
+        Paint(() => image.DrawTriangle(a, b, c, Red, Blue, Color.White));
+        Paint(() => image.DrawTriangleLines(a, b, c, Blue));
+        Paint(() => image.DrawTriangleFan([a, b, c], Red));
+        Paint(() => image.DrawTriangleStrip([a, b, c], Blue));
+        using var stamp = Image.Solid(4, 4, Blue);
+        image.Draw(stamp, new(0, 0, 4, 4), new(16, 16, 8, 8), Color.White);
+        Check(image[20, 20] == Blue);
+        using var sample = image.Copy(new(16, 16, 8, 8));
+        Check(sample.Width == 8 && sample[0, 0] == Blue);
+    }
+
+    private static void Check(bool ok, [CallerArgumentExpression(nameof(ok))] string? expression = null)
+    {
+        if (!ok) throw new Exception($"Pixel check failed: {expression}");
+    }
+
+    public static void Windowed(Window window)
+    {
+        var directory = Directory.CreateTempSubdirectory("RayNetLib-graphics-");
+        try
+        {
+            string path = Path.Join(directory.FullName, "blue.png");
+            using var image = Image.Solid(8, 8, Blue);
+            Check(image.Save(path));
+            // Both icons belong exclusively to the short-lived test window.
+            using (var large = Image.Solid(32, 32, Red))
+            {
+                window.SetIcon(large);
+                window.SetIcons([image, large]);
+                Check(large[0, 0] == Red && image[0, 0] == Blue);
+            }
+            using var texture = window.LoadTexture(path);
+            using (var initial = texture.Read()) Check(initial[2, 2] == Blue);
+            texture.Update(Enumerable.Repeat(Red, 64).ToArray());
+            texture.GenerateMipmaps();
+            Check(texture.Mipmaps == 4);
+            texture.SetWrap(TextureWrap.Clamp);
+            texture.SetFilter(TextureFilter.Point);
+            Rect source = new(0, 0, 8, 8);
+            window.SetShapesTexture(texture, source);
+            try { Check(window.ShapesTexture == texture && window.ShapesRegion == source); }
+            finally { window.ResetShapesTexture(); }
+
+            using var faces = Image.Solid(4, 24, Blue);
+            using var cube = window.UploadCubemap(faces, CubemapLayout.Vertical);
+            Check(cube.IsCubemap && cube.Width == 4);
+            CheckFonts(window, directory.FullName);
+
+            string fragment = Path.Join(directory.FullName, "palette.fs");
+            File.WriteAllText(fragment, """
+                #version 330
+                uniform vec4 palette[2];
+                out vec4 finalColor;
+                void main() { finalColor = palette[0] + palette[1]; }
+                """);
+            using var shader = window.LoadShader(null, fragment);
+            int location = shader.Uniform("palette[0]");
+            Check(location >= 0 && shader.Attribute("vertexPosition") >= 0);
+            shader.SetValues<Vector4>(location, [new(0, 1, 0, 0), new(0, 0, 1, 1)]);
+            using var font = window.GetDefaultFont();
+            using var target = window.CreateRenderTarget(128, 64);
+            using (var frame = window.BeginFrame(Color.Black))
+            {
+                using (frame.BeginTarget(target))
+                {
+                    frame.DrawTexture(texture, source, new Rect(0, 0, 128, 64), Vector2.Zero, 0, Color.Black);
+                    frame.DrawTexture(texture, Vector2.Zero, 0, 1, Color.White);
+                    frame.DrawTexture(texture, source, new Vector2(10, 0), Color.White);
+                    frame.DrawTexture(texture, source, new Rect(20, 0, 8, 8), Vector2.Zero, 0, Color.White);
+                    frame.DrawPatch(texture, new Patch(source, 2, 2, 2, 2), new Rect(30, 0, 12, 12),
+                        Vector2.Zero, 0, Color.White);
+                    using (frame.BeginShader(shader))
+                        frame.DrawTexture(texture, 50, 0, Color.White);
+                    frame.DrawText(font, "A", new Vector2(0, 20), 12, 1, Color.White);
+                    frame.DrawText(font, "B", new Vector2(30, 20), Vector2.Zero, 5, 12, 1, Color.White);
+                    frame.DrawGlyph(font, new Rune('C'), new(60, 20), 12, Color.White);
+                    frame.DrawCodepoints(font, [68, 69], new(90, 20), 12, 1, Color.White);
+                }
+                frame.DrawFps(0, 0);
+            }
+            using var pixels = target.Texture.Read();
+            // GPU readback starts at the bottom row.
+            foreach (int x in new[] { 3, 13, 23, 36 }) Check(pixels[x, 60] == Red);
+            Check(pixels[53, 60] == new Color(0, 255, 255));
+            for (int x = 0; x < 120; x += 30)
+            {
+                using var glyph = pixels.Copy(new(x, 30, 28, 16));
+                var colors = new Color[glyph.Width * glyph.Height];
+                glyph.CopyColorsTo(colors);
+                Check(colors.Any(color => color.R > 0));
+            }
+            using var screen = window.Capture();
+            Check(screen.Width > 0 && screen.Height > 0);
+            var absolute = Path.Join(directory.FullName, "capture.png");
+            window.TakeScreenshot(absolute);
+            using var captured = Image.Load(absolute);
+            Check(captured.Width == screen.Width && captured.Height == screen.Height);
+            // raylib resolves relative screenshots against its startup working directory.
+            string screenshot = $"pixel-test-{Guid.NewGuid():N}.png";
+            try
+            {
+                window.TakeScreenshot(screenshot);
+                using var saved = Image.Load(screenshot);
+                Check(saved.Width == screen.Width && saved.Height == screen.Height);
+            }
+            finally { File.Delete(screenshot); }
+        }
+        finally { directory.Delete(recursive: true); }
+        Console.WriteLine("Texture updates, patches, shader uniforms, fonts and screen readback passed.");
+    }
+
+    private static void CheckFonts(Window window, string directory)
+    {
+        using var font = window.GetDefaultFont();
+        window.SetTextLineSpacing(4);
+        Check(window.MeasureText("A", 20) > 0);
+        using var rendered = window.RenderText("A", 20, Color.White);
+        Check(rendered.AlphaBorder().Width > 0);
+        using var surface = Image.Solid(48, 32, default);
+        surface.DrawText(window, "A", 0, 0, 20, Color.White);
+        Check(surface.AlphaBorder().Width > 0);
+        surface.Clear(default);
+        surface.DrawText(font, "B", Vector2.Zero, 20, 1, Color.White);
+        Check(surface.AlphaBorder().Width > 0);
+
+        using var bitmap = Image.Solid(9, 8, Blue);
+        bitmap.DrawRectangle(1, 1, 3, 6, Color.White);
+        bitmap.DrawRectangle(5, 1, 3, 6, Color.White);
+        using var custom = window.LoadFont(bitmap, Blue, new Rune('A'));
+        Check(custom.GlyphCount == 2 && custom.GetGlyph(new Rune('B')).Index == 1);
+        string header = Path.Join(directory, "default.h");
+        Check(font.ExportAsCode(header) && new FileInfo(header).Length > 0);
+        string path = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "arial.ttf");
+        if (OperatingSystem.IsWindows() && File.Exists(path))
+        {
+            using var file = window.LoadFont(path);
+            Check(file.GlyphCount > 0);
+        }
+    }
+}

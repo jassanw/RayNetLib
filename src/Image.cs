@@ -579,6 +579,13 @@ public sealed unsafe partial class Window
     public void TakeScreenshot(string path)
     {
         EnsureOpen();
+        // Native TakeScreenshot always prefixes raylib's startup directory.
+        if (Path.IsPathRooted(path))
+        {
+            using var screen = Capture();
+            if (!screen.Save(path)) throw new IOException("Screenshot export failed.");
+            return;
+        }
         fixed (byte* file = Utf8.Encode(path)) NativeMethods.TakeScreenshot(file);
     }
 

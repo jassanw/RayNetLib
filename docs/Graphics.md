@@ -16,6 +16,7 @@ using (var frame = window.BeginFrame(Color.Black))
 {
     using (frame.BeginTarget(target))
     {
+        frame.Clear(Color.Black);
         frame.DrawTexture(tile, Vector2.Zero, Color.White);
         frame.DrawText(font, "RayNetLib", new Vector2(4, 8), 20, 1, new Color(220, 60, 90));
     }
@@ -26,6 +27,10 @@ using var pixels = target.Texture.Read();
 pixels.FlipVertical();
 if (!pixels.Save("checker.png")) throw new IOException("Could not save the render pass.");
 ```
+
+Call `frame.Clear` immediately after entering a render target, before submitting geometry. It clears the active color and depth buffers. Geometry queued in the current batch can still render after a clear. `window.TakeScreenshot` resolves relative names against raylib's startup directory. For an absolute path the wrapper captures the screen and saves the image directly.
+
+For bitmap fonts provide an RGBA8 image with a top and left border in the key color. The wrapper checks glyph bounds, Unicode values and raylib's 256-glyph limit before native parsing. The filename overload uses magenta as the key and starts at U+0020 for image files.
 
 ## Ownership and pixel storage
 

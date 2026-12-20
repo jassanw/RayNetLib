@@ -1,5 +1,7 @@
 # Models and animation
 
+For OBJ export, supply UV coordinates and normals for every vertex. Raylib's OBJ writer assumes both arrays exist and reserves fixed space per numeric field. The wrapper rejects positions outside ±999 and UV or normal components outside ±9. C source export has a separate size limit based on raylib's 64 MiB buffer.
+
 Create meshes on the window thread. A successful `ToModel()` transfers GPU and CPU ownership to the model. Any subsequent use of that mesh throws. Disposing a transferred mesh is harmless. The window releases outstanding GPU resources in reverse order on close.
 
 ```csharp

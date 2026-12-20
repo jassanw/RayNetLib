@@ -155,7 +155,17 @@ public sealed unsafe partial class Window
     public Font LoadFont(string path)
     {
         EnsureOpen();
-        fixed (byte* file = Utf8.Encode(path)) return new(this, NativeMethods.LoadFont(file));
+        // LoadFont otherwise decodes the file as a magenta-keyed bitmap and bypasses our bounds check.
+        var extension = Path.GetExtension(path.AsSpan());
+        if (extension.Equals(".ttf", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".otf", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".fnt", StringComparison.OrdinalIgnoreCase))
+        {
+            fixed (byte* file = Utf8.Encode(path)) return new(this, NativeMethods.LoadFont(file));
+        }
+        using var image = Image.Load(path);
+        if (image.Format != PixelFormat.R8G8B8A8) image.ConvertTo(PixelFormat.R8G8B8A8);
+        return LoadFont(image, new Color(255, 0, 255), new Rune(32));
     }
 
     public Font LoadFont(string path, int size, ReadOnlySpan<int> codepoints = default)
@@ -172,7 +182,38 @@ public sealed unsafe partial class Window
     public Font LoadFont(Image image, Color key, Rune firstCharacter)
     {
         EnsureOpen();
+        ValidateBitmapFont(image, key, firstCharacter);
         return new(this, NativeMethods.LoadFontFromImage(image.Native, key, firstCharacter.Value));
+    }
+
+    private static void ValidateBitmapFont(Image image, Color key, Rune firstCharacter)
+    {
+        if (image.Format != PixelFormat.R8G8B8A8)
+            throw new ArgumentException("Use an RGBA8 bitmap font.", nameof(image));
+        int width = image.Width, height = image.Height;
+        var pixels = new ReadOnlySpan<Color>(image.Native.data, checked(width * height));
+        int first = pixels.IndexOfAnyExcept(key);
+        if (first < 0 || first < width || first % width == 0)
+            throw new ArgumentException("A bitmap font needs glyphs and a leading key-color border.", nameof(image));
+
+        // Match raylib's row scan before it writes into its two fixed 256-glyph arrays.
+        int left = first % width, top = first / width;
+        int lineHeight = 0;
+        while (top + lineHeight < height && pixels[(top + lineHeight) * width + left] != key)
+            lineHeight++;
+        int count = 0;
+        for (int y = top; y < height; y += lineHeight + top)
+        {
+            var row = pixels.Slice(y * width, width);
+            int x = left;
+            while (x < width && row[x] != key)
+            {
+                if (++count > 256 || y + lineHeight > height || !Rune.IsValid(firstCharacter.Value + count - 1))
+                    throw new ArgumentException("Invalid glyph bounds, codepoint or count.", nameof(image));
+                while (x < width && row[x] != key) x++;
+                x += left;
+            }
+        }
     }
 
     public Font LoadFont(string extension, ReadOnlySpan<byte> data, int size, ReadOnlySpan<int> codepoints = default)

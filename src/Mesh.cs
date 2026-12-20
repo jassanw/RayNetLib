@@ -60,9 +60,33 @@ public sealed unsafe class Mesh : IDisposable
 
     public void Export(string path, bool asCode = false)
     {
+        var mesh = Native;
+        if (asCode)
+        {
+            // raylib writes decimal literals to a fixed 64 MiB C source buffer.
+            if (mesh.vertexCount * 720L + mesh.triangleCount * 24L + 8192 > 64 * 1024 * 1024)
+                throw new InvalidOperationException("Mesh exceeds the safe native C source export size.");
+        }
+        else
+        {
+            // The OBJ exporter always reads UVs and normals and estimates a fixed width per number.
+            if (mesh.texcoords == null || mesh.normals == null ||
+                (long)mesh.vertexCount * 110 + (long)mesh.triangleCount * 105 + 1000 > int.MaxValue)
+                throw new InvalidOperationException("OBJ export requires UVs, normals and a representable output size.");
+            CheckRange(mesh.vertices, mesh.vertexCount * 3, 999);
+            CheckRange(mesh.texcoords, mesh.vertexCount * 2, 9);
+            CheckRange(mesh.normals, mesh.vertexCount * 3, 9);
+        }
         fixed (byte* name = Utf8.Encode(path))
-            if (!(asCode ? NativeMethods.ExportMeshAsCode(Native, name) : NativeMethods.ExportMesh(Native, name)))
+            if (!(asCode ? NativeMethods.ExportMeshAsCode(mesh, name) : NativeMethods.ExportMesh(mesh, name)))
                 throw new IOException("Mesh export failed.");
+
+        static void CheckRange(float* values, int count, float limit)
+        {
+            for (int i = 0; i < count; i++)
+                if (!(MathF.Abs(values[i]) <= limit))
+                    throw new InvalidOperationException("Value exceeds the native OBJ exporter's field width.");
+        }
     }
 
     public Model ToModel()

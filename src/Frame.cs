@@ -20,6 +20,13 @@ public readonly ref partial struct Frame
 
     public void Dispose() => _window?.EndFrame(_generation);
 
+    /// <summary>Clear the active color and depth buffers before drawing. Does not flush queued geometry.</summary>
+    public void Clear(Color background)
+    {
+        EnsureActive();
+        NativeMethods.ClearBackground(background);
+    }
+
     public unsafe void DrawLineStrip(ReadOnlySpan<Vector2> points, Color color)
     {
         EnsureActive();

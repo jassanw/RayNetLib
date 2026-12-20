@@ -79,6 +79,20 @@ public static class GraphicsChecks
 
     public static void Windowed(Window window)
     {
+        var magenta = new Color(255, 0, 255);
+        using var empty = Image.Solid(515, 3, magenta);
+        Throws<ArgumentException>(() => window.LoadFont(empty, magenta, new Rune('A')));
+        for (int x = 1; x < 515; x += 2) empty[x, 1] = Color.White;
+        Throws<ArgumentException>(() => window.LoadFont(empty, magenta, new Rune('A')));
+
+        var invalidAtlas = Path.Join(Path.GetTempPath(), $"invalid-{Guid.NewGuid():N}.png");
+        try
+        {
+            Check(empty.Save(invalidAtlas));
+            Throws<ArgumentException>(() => window.LoadFont(invalidAtlas));
+        }
+        finally { File.Delete(invalidAtlas); }
+
         var path = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "arial.ttf");
         if (OperatingSystem.IsWindows() && File.Exists(path))
         {
