@@ -4,6 +4,7 @@
 #:include Metadata.cs
 #:include Coverage.cs
 #:include TypeEmitter.cs
+#:include MethodEmitter.cs
 
 if (args is not ([] or ["--check"]))
 {
@@ -19,6 +20,7 @@ try
     {
         ["docs/raylib-6.0-coverage.csv"] = Coverage.Build(api, directory),
         ["src/NativeTypes.g.cs"] = Emitter.Types(api),
+        ["src/NativeMethods.g.cs"] = Emitter.Methods(api),
     };
 
     Console.WriteLine($"{api.Functions.Length} functions, {api.Structs.Length} structs, {api.Aliases.Length} aliases, " +

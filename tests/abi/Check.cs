@@ -31,6 +31,7 @@ try
     var testDirectory = TestDirectory();
     var inputs = Path.GetFullPath(Path.Join(testDirectory, "../../eng/raylib/6.0"));
     var api = Metadata.Load(inputs);
+    CheckExports(api);
     var facts = CollectFacts(api, args.Length == 1);
     var work = Directory.CreateTempSubdirectory("RayNetLib-abi-");
     try
@@ -70,6 +71,35 @@ catch (Exception failure)
 }
 
 static string TestDirectory([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
+
+static void CheckExports(Api api)
+{
+    var library = typeof(Color).Assembly;
+    var methods = library.GetType("RayNetLib.NativeMethods", throwOnError: true)!;
+    var imports = methods.GetMethods(BindingFlags.Static | BindingFlags.NonPublic)
+        .Where(m => m.IsDefined(typeof(LibraryImportAttribute)))
+        .Select(m => m.Name).ToHashSet(StringComparer.Ordinal);
+    var handle = NativeLibrary.Load("raylib", library, null);
+    try
+    {
+        foreach (var function in api.Functions)
+        {
+            if (!NativeLibrary.TryGetExport(handle, function.Name, out _))
+                throw new EntryPointNotFoundException(function.Name);
+            if (function.Name is "TraceLog" or "TextFormat")
+                continue;
+            if (!imports.Remove(function.Name))
+                throw new InvalidDataException($"Missing generated import: {function.Name}");
+        }
+        if (imports.Count != 0)
+            throw new InvalidDataException($"Unexpected imports: {string.Join(", ", imports)}");
+        Console.WriteLine($"Verified {api.Functions.Length} native exports and {api.Functions.Length - 2} fixed imports.");
+    }
+    finally
+    {
+        NativeLibrary.Free(handle);
+    }
+}
 
 static List<Fact> CollectFacts(Api api, bool wrongOffset)
 {

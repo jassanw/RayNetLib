@@ -19,7 +19,19 @@ The first command writes changed files. The second exits with status 1 for any m
 
 The [coverage inventory](../../docs/raylib-6.0-coverage.csv) follows the order of declarations in the header. Edit the inclusive ranges in `coverage.json` to change assignments. Its `usage` object preserves the original 16 uses at `e4ce4cd`. Keep that historical column separate from current public support.
 
-## Compare the native layouts
+## Review generated declarations
+
+[NativeTypes.g.cs](../../src/NativeTypes.g.cs) supplies the internal layouts and enums. The bindings reuse RayNetLib's `Color` and the three `System.Numerics` vector types. [NativeMethods.g.cs](../../src/NativeMethods.g.cs) contains 598 fixed-signature `LibraryImport` declarations with the C calling convention. Keep the public wrappers handwritten. Review ownership and pointer lifetimes before exposing any new operation.
+
+| Symbol | Decision |
+| --- | --- |
+| `TraceLog` | Skip the C variadic import. R13 owns a safe logging adapter. |
+| `TextFormat` | Skip the C variadic import. R09 owns formatting and transient result handling. |
+| `SetTraceLogCallback` | Import the fixed registration function with an opaque `nint`. The callback takes a platform-specific `va_list`. R13 must verify a bridge before registering a managed callback. |
+
+The [method emitter](../../tools/MethodEmitter.cs) rejects an unexpected variadic declaration. Review these decisions again on upgrades. Never pass arbitrary text as a C format string.
+
+## Compare native exports and layouts
 
 Run in an x64 Visual Studio developer shell on Windows with the C++ tools and Windows SDK installed.
 
@@ -29,7 +41,20 @@ dotnet run --file tests/abi/Check.cs
 dotnet run --file tests/abi/Check.cs -- --wrong-offset
 ```
 
-The first command builds a temporary C library from the pinned header and compares it with the built managed assembly. It checks struct and field sizes, alignments, offsets, aliases, enum values and by-value calls. The second is a negative control. Require exit 1 with `BoneInfo.name offset: C 0, managed 1`. A compiler or loader error does not qualify. This probe covers Windows x64 only.
+The first command checks all 600 exports in the loaded raylib library and matches the 598 fixed import names in the built assembly. It also builds a temporary C library from the pinned header and compares struct and field sizes, alignments, offsets, aliases, enum values and by-value calls. The second is a negative control. Require exit 1 with `BoneInfo.name offset: C 0, managed 1`. A compiler or loader error does not qualify. This probe covers Windows x64 only.
+
+## Check the package boundary
+
+Before a generator migration, pack the previous revision into a separate directory with `dotnet pack RayNetLib.cs -c Release -o artifacts/baseline`. Keep that package when switching to the candidate. In PowerShell, compare the public API including parameter names, then run both isolated consumers.
+
+```powershell
+$base = (Resolve-Path artifacts/baseline/RayNetLib.0.1.0-alpha.1.nupkg).Path
+dotnet pack RayNetLib.cs -c Release -o artifacts/candidate -p:EnablePackageValidation=true "-p:PackageValidationBaselinePath=$base" -p:EnableStrictModeForBaselineValidation=true -p:ApiCompatEnableRuleCannotChangeParameterName=true
+dotnet run --file Verify.cs
+dotnet run --file Verify.cs -- --window
+```
+
+Compare the two packages' `.nuspec` dependency groups. Keep Raylib-cs 8.1.0 restricted to native assets. Follow the [performance criteria](../../ROADMAP.md#performance-and-release-criteria) with the same native binary for both runs.
 
 ## Upgrade the pinned version
 

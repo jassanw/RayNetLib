@@ -2,15 +2,15 @@
 
 A C# developer should be able to use every public capability in [raylib.h](https://github.com/raysan5/raylib/blob/dbc56a87da87d973a9c5baa4e7438a9d20121d28/src/raylib.h) from a .NET 11 NuGet package. Generate internal declarations from upstream metadata. Design the public C# 15 API by hand around ownership, spans, value types and scoped drawing.
 
-**Start with R01.** It pins the inputs and proves the inventory. R02 and R03 then replace our 16 handwritten imports without changing any public signature. Only expand the wrapper once that migration passes the package checks.
+**Phase 1 is complete on Windows x64.** R01 through R03 generated [598 fixed imports](src/NativeMethods.g.cs) and [native layouts](src/NativeTypes.g.cs). The public API still uses the original 16 functions. The two variadic functions need separate adapters for logging (R13) and formatting (R09). See the [maintainer guide](eng/raylib/README.md) to regenerate and verify the bindings.
 
-This is a plan. The [function inventory](docs/raylib-6.0-coverage.csv) assigns all 600 functions to work items. The generator, new APIs and CI checks below are proposed.
+**Next up is R04.** Start with window dimensions and monitor queries. The [function inventory](docs/raylib-6.0-coverage.csv) assigns all 600 functions to work items. R04 through R17 are planned.
 
 ## Baseline and finish line
 
-At `e4ce4cd`, [NativeMethods.cs](src/NativeMethods.cs) imports **16 of 600 functions (2.7%)**. That leaves 584 without imports. The inventory records existing uses, including internal checks like `IsWindowReady`. It makes no claim that all 16 have complete public semantics.
+At `e4ce4cd`, the wrapper imported **16 of 600 functions (2.7%)**. The table records that baseline, including internal checks like `IsWindowReady`. Some of those uses cover only part of the native behavior.
 
-| Header section | Functions | Imported |
+| Header section | Functions | Imported at baseline |
 | --- | ---: | ---: |
 | Core, excluding input | 169 | 8 |
 | Input | 39 | 1 |
@@ -31,11 +31,11 @@ Keep three independent counts for every release.
 2. **Public coverage.** Map each function to a documented C# operation. Multiple native functions can share an operation. A managed equivalent counts only when tests demonstrate equivalent behavior, including failure cases. Count a release function through the owner's `Dispose`. Document any semantic differences.
 3. **Verified coverage.** Link each operation to a passing consumer scenario and its tested platforms. An unsupported capability, missing export, untested hardware path or intentional omission remains visible. Publish gaps alongside the denominator. Claim full coverage only when all 600 behaviors are reachable and verified for the claimed target, with the supporting types accounted for.
 
-The CSV is a planning snapshot in header order. `header_line` refers to the pinned source, `work_item` assigns responsibility and `usage_at_e4ce4cd` records current call sites. Blank usage means no import at baseline. R01 should preserve these assignments while making the inventory reproducible. Use one maintained source for statuses and derive summary tables from it.
+The CSV follows header order. `header_line` refers to the pinned source, `work_item` assigns responsibility and `usage_at_e4ce4cd` records historical call sites. Blank usage means no import at baseline. Edit assignments in [coverage.json](eng/raylib/6.0/coverage.json) and regenerate the CSV.
 
 ## Generator design
 
-Use a file-based maintainer tool, proposed as `tools/GenerateBindings.cs`. Run it explicitly on metadata updates and check its output into Git. Normal builds and package consumers should need only the SDK and the existing NuGet restore. Emit internal partial methods with `LibraryImport` into `src/NativeMethods.g.cs` and native layouts into `src/NativeTypes.g.cs`. The existing `#:include src/*.cs` picks up both. The SDK's interop generator handles the actual stubs. Keep assembly attributes, library identity and custom adapters in handwritten files.
+Run [GenerateBindings.cs](tools/GenerateBindings.cs) explicitly on metadata updates and check its output into Git. The existing `#:include src/*.cs` picks up the generated layouts and internal `LibraryImport` declarations. The SDK's interop generator handles the actual stubs. Normal builds need only the SDK and the existing NuGet restore. Keep assembly attributes, library identity and custom adapters in handwritten files.
 
 ### Pin and validate inputs
 
@@ -67,7 +67,7 @@ Pin the C ABI mapping per target, including `cdecl`, C `long`, one-byte booleans
 
 ## Delivery order
 
-The IDs below identify planned work, not existing pull requests. Start R01 from trunk. Land R02 then R03. After R03, the desktop, data and audio work can branch as their prerequisites land. The table gives the preferred order and direct dependencies. Counts include the 16 existing uses so each native function has exactly one owner.
+The IDs below identify work items. Desktop, data and audio work can proceed as their prerequisites land. The table gives the preferred order and direct dependencies. Counts include the 16 existing uses so each native function has exactly one owner.
 
 | ID | Depends on | Functions | Outcome |
 | --- | --- | ---: | --- |
@@ -101,11 +101,11 @@ Use this checklist for every PR. Record the affected CSV rows, exact commands an
 - [ ] Run the performance checks below against trunk first, then the candidate, with the same native build and machine. Record a missing baseline for a new operation and use the closest direct native call as a control.
 - [ ] Update native, public and verified coverage. Never use a generated declaration or an export lookup as evidence that a feature works.
 
-### Foundation
+### Phase 1 · Foundation
 
-- [ ] **R01 · Inventory.** Add the pinned inputs, model and offline inventory command under `eng/` and `tools/`. Reproduce all 600 rows, all 16 existing uses and the support-type counts. Reject changed bytes, a duplicate function and a missing parameter in test fixtures. Run the unchanged consumer. Two clean inventory runs must produce identical bytes.
-- [ ] **R02 · Layouts.** Generate `src/NativeTypes.g.cs` and add `tests/abi/`. Compare field offsets, sizes, alignments and enum values in C and C#. Include `Color`, `Matrix`, `BoneInfo.name`, `VrStereoConfig.projection` and pointer-bearing structures. A deliberately wrong offset must fail. Exercise by-value arguments and returns on a real target.
-- [ ] **R03 · Imports.** First emit the existing 16 declarations and remove their handwritten duplicates in the same PR. Compare the public assembly API and package dependencies before and after. Run both consumer modes. Then expand generation across the header, recording every exception. Proposed CI command `dotnet run --file tools/GenerateBindings.cs -- --check` must fail on stale output and leave a clean checkout unchanged. Keep the native-only Raylib-cs dependency through this migration.
+- [x] **R01 · Inventory.** Pin the inputs, reproduce the 600 rows and 16 baseline uses byte for byte, and [reject malformed fixtures](tests/Generator.cs).
+- [x] **R02 · Layouts.** Compare sizes, alignments, offsets and enum values against a [C probe](tests/abi/Check.cs). Windows x64 passed 763 checks and by-value calls for `Color` and `Vector3`. The probe rejected a deliberately wrong `BoneInfo.name` offset.
+- [x] **R03 · Imports.** Migrate the original 16 calls, expand to 598 fixed signatures and check all 600 exports. Preserve the public API and native-only dependency. Check both packed consumer modes and confirm `dotnet run --file tools/GenerateBindings.cs -- --check` rejects stale files without writing.
 
 ### Feature acceptance tests
 

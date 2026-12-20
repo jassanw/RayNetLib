@@ -4,6 +4,7 @@
 #:include ../tools/Metadata.cs
 #:include ../tools/Coverage.cs
 #:include ../tools/TypeEmitter.cs
+#:include ../tools/MethodEmitter.cs
 
 const string directory = "eng/raylib/6.0";
 var api = Metadata.Load(directory);
@@ -28,6 +29,12 @@ Reject("Unknown native type", () => Metadata.Validate(api with { Functions = unk
 
 var cycle = api with { Aliases = [new("Beta", "Alpha"), new("Alpha", "Beta")] };
 Reject("Cyclic native type alias", () => Emitter.Types(cycle));
+
+var trace = api.Functions.Single(f => f.Name == "TraceLog");
+Reject("Unexpected variadic function", () =>
+    Emitter.Methods(api with { Functions = [trace with { Name = "Unexpected" }] }));
+Reject("Expected variadic signature", () =>
+    Emitter.Methods(api with { Functions = [trace with { Params = trace.Params![..^1] }] }));
 
 var scratch = Directory.CreateTempSubdirectory("RayNetLib-inputs-");
 try

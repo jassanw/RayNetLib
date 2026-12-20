@@ -5,6 +5,8 @@ This first release covers a window, basic 2D drawing, RGBA colors, polygon hit t
 
 In the source checkout, `ROADMAP.md` describes the binding generator design, delivery order and performance goals.
 `docs/raylib-6.0-coverage.csv` maps each raylib 6.0 function to a work item.
+`eng/raylib/README.md` explains how to regenerate and verify the internal bindings.
+The generated sources are checked in, so building the package requires no generator step.
 
 ## Draw a frame
 
