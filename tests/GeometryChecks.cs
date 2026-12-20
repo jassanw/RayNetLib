@@ -18,6 +18,8 @@ internal static partial class GeometryChecks
             }
         }
 
+        CheckCamera(new(new(649, 158), new(-569, -581), 113.01688f, -2.3213437f), new(-541, -694));
+
         foreach (float zoom in new[] { float.Epsilon, float.MaxValue, -float.MaxValue })
         {
             CheckCamera(new(Vector2.One, new(2, 3), 17, zoom), Vector2.One);
@@ -59,21 +61,24 @@ internal static partial class GeometryChecks
     static void CheckCamera(Camera2D camera, Vector2 point)
     {
         var native = new NativeCamera(camera.Offset, camera.Target, camera.Rotation, camera.Zoom);
-        Compare(camera.WorldToScreen(point), GetWorldToScreen2D(point, native));
-        Compare(camera.ScreenToWorld(point), GetScreenToWorld2D(point, native));
+        // Fused products can differ by a rounding step before translation cancels most of the result.
+        // Scale by the inputs to the dot products. Inversion also rounds the determinant and cofactors.
+        const float unitRoundoff = 1f / (1 << 24);
+        float zoom = MathF.Abs(camera.Zoom);
+        float forward = (point.Length() + camera.Target.Length()) * zoom + camera.Offset.Length();
+        float inverse = (point.Length() + camera.Offset.Length()) / zoom + camera.Target.Length();
+        Compare(camera.WorldToScreen(point), GetWorldToScreen2D(point, native), 8 * unitRoundoff * forward);
+        Compare(camera.ScreenToWorld(point), GetScreenToWorld2D(point, native), 16 * unitRoundoff * inverse);
 
-        void Compare(Vector2 actual, Vector2 expected)
+        void Compare(Vector2 actual, Vector2 expected, float tolerance)
         {
-            if (!Near(actual.X, expected.X) || !Near(actual.Y, expected.Y))
+            if (actual.Equals(expected) || (float.IsFinite(tolerance) && Vector2.Distance(actual, expected) <= tolerance))
             {
-                throw new InvalidDataException($"{camera} at {point}: expected {expected}, got {actual}.");
+                return;
             }
+            throw new InvalidDataException($"{camera} at {point}: expected {expected}, got {actual}, tolerance {tolerance}.");
         }
     }
-
-    static bool Near(float actual, float expected) =>
-        actual.Equals(expected) || (float.IsFinite(expected) &&
-            MathF.Abs(actual - expected) <= 1e-5f * MathF.Max(1, MathF.Abs(expected)));
 
     static void CheckSegments(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
     {
