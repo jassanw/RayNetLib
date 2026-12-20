@@ -19,6 +19,18 @@ The first command writes changed files. The second exits with status 1 for any m
 
 The [coverage inventory](../../docs/raylib-6.0-coverage.csv) follows the order of declarations in the header. Edit the inclusive ranges in `coverage.json` to change assignments. Its `usage` object preserves the original 16 uses at `e4ce4cd`. Keep that historical column separate from current public support.
 
+## Compare the native layouts
+
+Run in an x64 Visual Studio developer shell on Windows with the C++ tools and Windows SDK installed.
+
+```powershell
+$env:CC = 'cl'
+dotnet run --file tests/abi/Check.cs
+dotnet run --file tests/abi/Check.cs -- --wrong-offset
+```
+
+The first command builds a temporary C library from the pinned header and compares it with the built managed assembly. It checks struct and field sizes, alignments, offsets, aliases, enum values and by-value calls. The second is a negative control. Require exit 1 with `BoneInfo.name offset: C 0, managed 1`. A compiler or loader error does not qualify. This probe covers Windows x64 only.
+
 ## Upgrade the pinned version
 
 1. Download the three upstream files from one reviewed commit into a new version directory. Verify the bytes and record the revision and hashes. Update the tool and test paths together.

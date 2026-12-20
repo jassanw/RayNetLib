@@ -3,6 +3,7 @@
 #:include Model.cs
 #:include Metadata.cs
 #:include Coverage.cs
+#:include TypeEmitter.cs
 
 if (args is not ([] or ["--check"]))
 {
@@ -17,6 +18,7 @@ try
     var outputs = new Dictionary<string, string>
     {
         ["docs/raylib-6.0-coverage.csv"] = Coverage.Build(api, directory),
+        ["src/NativeTypes.g.cs"] = Emitter.Types(api),
     };
 
     Console.WriteLine($"{api.Functions.Length} functions, {api.Structs.Length} structs, {api.Aliases.Length} aliases, " +

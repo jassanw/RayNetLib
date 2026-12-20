@@ -3,6 +3,7 @@
 #:include ../tools/Model.cs
 #:include ../tools/Metadata.cs
 #:include ../tools/Coverage.cs
+#:include ../tools/TypeEmitter.cs
 
 const string directory = "eng/raylib/6.0";
 var api = Metadata.Load(directory);
@@ -21,6 +22,13 @@ var index = Array.FindIndex(missing, f => f.Name == "DrawLineStrip");
 missing[index] = missing[index] with { Params = missing[index].Params![..^1] };
 Reject("Parameter count mismatch for 'DrawLineStrip'", () => Metadata.Validate(api with { Functions = missing }, header));
 
+var unknown = api.Functions.ToArray();
+unknown[0] = unknown[0] with { ReturnType = "UnknownType" };
+Reject("Unknown native type", () => Metadata.Validate(api with { Functions = unknown }, header));
+
+var cycle = api with { Aliases = [new("Beta", "Alpha"), new("Alpha", "Beta")] };
+Reject("Cyclic native type alias", () => Emitter.Types(cycle));
+
 var scratch = Directory.CreateTempSubdirectory("RayNetLib-inputs-");
 try
 {
@@ -35,6 +43,9 @@ try
         Reject($"SHA-256 mismatch for '{file}'", () => Metadata.Load(scratch.FullName));
         File.Copy(Path.Join(directory, file), path, overwrite: true);
     }
+    var correction = Path.Join(scratch.FullName, "corrections.json");
+    File.WriteAllText(correction, File.ReadAllText(correction).Replace("FILES*", "STALE*"));
+    Reject("Expected exactly one LoadDirectoryFilesEx", () => Metadata.Load(scratch.FullName));
 }
 finally
 {
