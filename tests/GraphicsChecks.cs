@@ -79,6 +79,22 @@ public static class GraphicsChecks
 
     public static void Windowed(Window window)
     {
+        var path = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "arial.ttf");
+        if (OperatingSystem.IsWindows() && File.Exists(path))
+        {
+            byte[] data = File.ReadAllBytes(path);
+            int[] points = [32, 63, 65, 66, 67, 233];
+            using var glyphs = new FontData(data, 26, points);
+            using var atlas = glyphs.CreateAtlas(out var regions);
+            Check(glyphs.Count == points.Length && regions.Length == points.Length && regions[2].Width > 0);
+            Check(atlas.Width > 0 && atlas.Height > 0);
+            using var disk = window.LoadFont(path, 26, points);
+            using var memory = window.LoadFont(".ttf", data, 26, points);
+            Check(disk.Measure("ABCé", 26) == memory.Measure("ABCé", 26));
+            Check(disk.GetGlyph(new Rune('é')).Codepoint == 233);
+            Console.WriteLine("Installed font, memory font and atlas checks passed.");
+        }
+
         using var source = Image.Solid(8, 8, Red);
         using var texture = window.Upload(source);
         using var target = window.CreateRenderTarget(8, 8);

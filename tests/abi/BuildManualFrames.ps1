@@ -22,6 +22,15 @@ void $operation(void)
 "@
     $code = [regex]::Replace($code, $pattern, $instrumented)
 }
+$launch = 'int result = system(cmd);'
+if (!$code.Contains($launch)) { throw 'OpenURL no longer uses the expected launcher.' }
+$intercept = @"
+static int CorrectLaunch;
+__declspec(dllexport) int RayNetTestUrl(void) { return CorrectLaunch; }
+void OpenURL(const char *url)
+"@
+$code = $code.Replace('void OpenURL(const char *url)', $intercept)
+$code = $code.Replace($launch, 'CorrectLaunch = strcmp(cmd, "explorer \"https://example.invalid/fixture\"") == 0; int result = 0;')
 [IO.File]::WriteAllText($backend, $code)
 Push-Location (Join-Path $destination 'src')
 try {

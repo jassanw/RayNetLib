@@ -2,11 +2,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#if !defined(_WIN64) || !(defined(_M_X64) || defined(__x86_64__))
-#error The ABI probe must target Windows x64.
-#endif
-
+#if defined(_WIN32)
 #define ABI_EXPORT __declspec(dllexport)
+#else
+#define ABI_EXPORT __attribute__((visibility("default")))
+#endif
 #if defined(_MSC_VER)
 #define ABI_ALIGNOF(type) __alignof(type)
 #else

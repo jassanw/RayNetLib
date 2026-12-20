@@ -13,6 +13,12 @@ NativeLibrary.SetDllImportResolver(typeof(Window).Assembly, (name, _, _) => name
 var swaps = Counter("RayNetTestSwaps");
 var polls = Counter("RayNetTestPolls");
 using var window = new Window(320, 180, "Manual frames", WindowFlags.None, FrameControl.Manual);
+if (Counter("RayNetTestUrl") is { } intercepted)
+{
+    window.OpenUrl(new Uri("https://example.invalid/fixture"));
+    if (intercepted() != 1) throw new Exception("Unexpected URL passed to the isolated launcher.");
+    Console.WriteLine("Isolated URL launcher passed.");
+}
 Reject(window.SwapScreenBuffer);
 Reject(window.PollInputEvents);
 for (int i = 0; i < 3; i++)

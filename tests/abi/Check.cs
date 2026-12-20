@@ -20,12 +20,6 @@ if (args is not ([] or ["--wrong-offset"]))
     return 2;
 }
 
-if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X64)
-{
-    Console.Error.WriteLine("This ABI check requires a Windows x64 .NET process and C compiler.");
-    return 2;
-}
-
 try
 {
     var testDirectory = TestDirectory();
@@ -58,10 +52,14 @@ try
     }
     finally
     {
-        work.Delete(recursive: true);
+        for (int retry = 0; ; retry++)
+        {
+            try { work.Delete(recursive: true); break; }
+            catch (IOException) when (retry < 4) { Thread.Sleep(50 << retry); }
+        }
     }
 
-    Console.WriteLine($"Windows x64 ABI matched {facts.Count} layout and enum checks. Color and Vector3 passed by value.");
+    Console.WriteLine($"{RuntimeInformation.RuntimeIdentifier} ABI matched {facts.Count} layout and enum checks. Color and Vector3 passed by value.");
     return 0;
 }
 catch (Exception failure)
@@ -199,7 +197,7 @@ static void Compile(string work, string includePath)
     var compilerName = Path.GetFileNameWithoutExtension(compiler);
     string[] options = compilerName.ToLowerInvariant() is "cl" or "clang-cl"
         ? ["/nologo", "/TC", "/LD", "/W4", "/WX", "/I", includePath, "Probe.c", "/Fe:probe.dll"]
-        : ["-std=c11", "-shared", "-Wall", "-Wextra", "-Werror", "-I", includePath, "Probe.c", "-o", "probe.dll"];
+        : ["-std=c11", "-shared", "-fPIC", "-Wall", "-Wextra", "-Werror", "-I", includePath, "Probe.c", "-o", "probe.dll"];
 
     foreach (var option in options)
         start.ArgumentList.Add(option);

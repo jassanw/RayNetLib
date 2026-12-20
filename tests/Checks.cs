@@ -1,6 +1,13 @@
 #!/usr/bin/env dotnet
 #:property PublishAot=false
 #:package RayNetLib@0.1.0-alpha.1
+#:include MediaChecks.cs
+#:include CallbackChecks.cs
+#:include AnimationChecks.cs
+#:include GraphicsChecks.cs
+#:include ModelChecks.cs
+#:include DesktopChecks.cs
+#:include EventChecks.cs
 
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -34,6 +41,12 @@ for (int batch = 0; batch < 5; batch++)
     Check(bytes == 0);
 }
 
+DesktopChecks.Headless();
+GraphicsChecks.Headless();
+MediaChecks.Headless();
+CallbackChecks.Headless();
+if (args.Contains("--audio"))
+    MediaChecks.Audio();
 if (args.Contains("--window"))
     CheckWindow();
 
@@ -91,6 +104,12 @@ static void CheckWindow()
         Check(bytes == 0);
     }
 
+    DesktopChecks.Windowed(window);
+    EventChecks.Windowed(window);
+    GraphicsChecks.Windowed(window);
+    ModelChecks.Windowed(window);
+    MediaChecks.Windowed(window);
+    AnimationChecks.Windowed(window);
     window.Dispose();
     Throws<ObjectDisposedException>(() => _ = window.ShouldClose);
     using var reopened = new Window(320, 180, "Reopened");

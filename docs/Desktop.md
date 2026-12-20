@@ -57,7 +57,7 @@ Run the custom control check from the repository root, substituting the absolute
 dotnet run --file tests/ManualFrames.cs -- /absolute/path/to/custom/libraylib.so
 ```
 
-To measure the native calls on Windows x64, use a Visual Studio x64 developer shell with PowerShell 7. Point `$source` to the `src` directory from a trusted checkout of the [pinned raylib revision](https://github.com/raysan5/raylib/tree/dbc56a87da87d973a9c5baa4e7438a9d20121d28). The script checks the header hash, makes a private copy under `artifacts`, adds counters at the GLFW swap and input-poll entry points and builds a test DLL. Keep this DLL out of the package.
+To measure the native calls on Windows x64, use a Visual Studio x64 developer shell with PowerShell 7. Point `$source` to the `src` directory from a trusted checkout of the [pinned raylib revision](https://github.com/raysan5/raylib/tree/dbc56a87da87d973a9c5baa4e7438a9d20121d28). The script checks the header hash, makes a private copy under `artifacts`, adds counters at the GLFW swap and input-poll entry points, replaces the OS URL launcher with a local comparison and builds a test DLL. The URL check never opens a browser. Keep this DLL out of the package.
 
 ```powershell
 $source = 'C:\src\raylib\src'

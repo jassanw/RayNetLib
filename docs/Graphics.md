@@ -30,7 +30,7 @@ if (!pixels.Save("checker.png")) throw new IOException("Could not save the rende
 ## Ownership and pixel storage
 
 - An image owns its native allocation. Dispose every image, including copies, captured frames, glyph images and each element of an animation array. Use one thread at a time per CPU resource. The library does not expose native pixel views that could survive a resize. `CopyColorsTo` and `CopyPaletteTo` write into caller-owned spans.
-- Use trusted assets. File decoders run native code. Edit an uncompressed base image before generating mipmaps. `Texture.Update` takes RGBA8 colors. `UpdateBytes` accepts tightly packed pixels in the texture's own uncompressed format. A region must have integral dimensions and coordinates.
+- Use trusted assets. File decoders run native code. Edit an uncompressed base image before generating mipmaps. Image.Draw requires whole-pixel rectangles fully inside both images. `Texture.Update` takes RGBA8 colors. `UpdateBytes` accepts tightly packed pixels in the texture's own uncompressed format. A region must have integral dimensions and coordinates.
 - Windows own GPU resources. Use the window thread and release them between frames, after raylib flushes buffered draws. Closing a window also releases its remaining resources. A render target owns its texture. Disposing the borrowed texture has no effect. Reading or sampling it while drawing into the target throws. Cubemaps are for material maps.
 - `SetShapesTexture` keeps a reference until reset or disposal. `ShapesTexture` is null when using the built-in atlas. Capture with `window.Capture()`. The desktop backend determines clipboard image and window icon support.
 
