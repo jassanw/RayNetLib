@@ -57,4 +57,19 @@ Run the custom control check from the repository root, substituting the absolute
 dotnet run --file tests/ManualFrames.cs -- /absolute/path/to/custom/libraylib.so
 ```
 
+To measure the native calls on Windows x64, use a Visual Studio x64 developer shell with PowerShell 7. Point `$source` to the `src` directory from a trusted checkout of the [pinned raylib revision](https://github.com/raysan5/raylib/tree/dbc56a87da87d973a9c5baa4e7438a9d20121d28). The script checks the header hash, makes a private copy under `artifacts`, adds counters at the GLFW swap and input-poll entry points and builds a test DLL. Keep this DLL out of the package.
+
+```powershell
+$source = 'C:\src\raylib\src'
+$manual = ./tests/abi/BuildManualFrames.ps1 -Source $source
+dotnet run --file tests/ManualFrames.cs -- $manual
+```
+
+Expect one native swap and one native poll on each of three frames. A library without counters tests the managed call order only. For a negative control, repeat with automatic timing compiled in. This run must fail with two swaps and two polls on its first frame.
+
+```powershell
+$automatic = ./tests/abi/BuildManualFrames.ps1 -Source $source -Automatic
+dotnet run --file tests/ManualFrames.cs -- $automatic
+```
+
 The standard [desktop checks](../tests/DesktopChecks.cs) exercise input polling, window resizing, matrix conversion, clipping, 3D drawing, stereo configuration and automatic-mode guards. They cannot certify live gamepad or touch hardware, a headset, final screen pixels or custom-build swap timing.
