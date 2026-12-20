@@ -5,7 +5,7 @@ using System.Threading;
 
 namespace RayNetLib;
 
-public sealed class Window : IDisposable
+public sealed partial class Window : IDisposable
 {
     private static int s_windowOpen;
 
@@ -105,6 +105,7 @@ public sealed class Window : IDisposable
             try
             {
                 EndFrame(_frameGeneration);
+                DisposeResources();
             }
             finally
             {
@@ -131,12 +132,14 @@ public sealed class Window : IDisposable
         EnsureOwnerThread();
         if (_frameActive && generation == _frameGeneration)
         {
+            while (_depth > 0)
+                PopMode();
             _frameActive = false;
             NativeMethods.EndDrawing();
         }
     }
 
-    private void EnsureOpen()
+    internal void EnsureOpen()
     {
         EnsureOwnerThread();
         ObjectDisposedException.ThrowIf(_title == 0, this);

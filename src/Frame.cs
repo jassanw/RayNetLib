@@ -5,7 +5,7 @@ using System.Text;
 
 namespace RayNetLib;
 
-public readonly ref struct Frame
+public readonly ref partial struct Frame
 {
     private const int StackTextBufferSize = 256;
 

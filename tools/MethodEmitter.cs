@@ -6,7 +6,7 @@ internal static partial class Emitter
 
     public static string Methods(Api api)
     {
-        var types = LayoutTypes(api);
+        var types = LayoutTypes(api, "Interop.");
         foreach (var callback in api.Callbacks)
         {
             if (callback.Name == "TraceLogCallback")
@@ -26,7 +26,6 @@ internal static partial class Emitter
         source.AppendLine("using System.Numerics;");
         source.AppendLine("using System.Runtime.CompilerServices;");
         source.AppendLine("using System.Runtime.InteropServices;");
-        source.AppendLine("using RayNetLib.Interop;");
         source.AppendLine();
         source.AppendLine("namespace RayNetLib;");
         source.AppendLine();

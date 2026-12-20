@@ -92,7 +92,7 @@ internal static partial class Emitter
         return source.ToString();
     }
 
-    private static Dictionary<string, string> LayoutTypes(Api api)
+    private static Dictionary<string, string> LayoutTypes(Api api, string prefix = "")
     {
         var types = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -117,7 +117,7 @@ internal static partial class Emitter
         };
 
         foreach (var name in api.Structs.Select(structure => structure.Name).Concat(api.Enums.Select(enumeration => enumeration.Name)))
-            types.Add(name, Identifier(name));
+            types.Add(name, BuiltInLayouts.Contains(name) ? Identifier(name) : prefix + Identifier(name));
 
         var aliases = api.Aliases.ToDictionary(alias => alias.Name.TrimStart('*'), StringComparer.Ordinal);
         var resolving = new HashSet<string>(StringComparer.Ordinal);

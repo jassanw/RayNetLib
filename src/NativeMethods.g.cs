@@ -2,7 +2,6 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using RayNetLib.Interop;
 
 namespace RayNetLib;
 
@@ -91,11 +90,11 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetWindowIcon(Image image);
+    internal static partial void SetWindowIcon(Interop.Image image);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetWindowIcons(Image* images, int count);
+    internal static partial void SetWindowIcons(Interop.Image* images, int count);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -203,7 +202,7 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image GetClipboardImage();
+    internal static partial Interop.Image GetClipboardImage();
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -253,7 +252,7 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void BeginMode2D(Camera2D camera);
+    internal static partial void BeginMode2D(Interop.Camera2D camera);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -261,7 +260,7 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void BeginMode3D(Camera3D camera);
+    internal static partial void BeginMode3D(Interop.Camera3D camera);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -269,7 +268,7 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void BeginTextureMode(RenderTexture target);
+    internal static partial void BeginTextureMode(Interop.RenderTexture target);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -277,7 +276,7 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void BeginShaderMode(Shader shader);
+    internal static partial void BeginShaderMode(Interop.Shader shader);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -301,7 +300,7 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void BeginVrStereoMode(VrStereoConfig config);
+    internal static partial void BeginVrStereoMode(Interop.VrStereoConfig config);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -309,84 +308,97 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial VrStereoConfig LoadVrStereoConfig(VrDeviceInfo device);
+    internal static partial Interop.VrStereoConfig LoadVrStereoConfig(Interop.VrDeviceInfo device);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadVrStereoConfig(VrStereoConfig config);
+    internal static partial void UnloadVrStereoConfig(Interop.VrStereoConfig config);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Shader LoadShader(byte* vsFileName, byte* fsFileName);
+    internal static partial Interop.Shader LoadShader(byte* vsFileName, byte* fsFileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Shader LoadShaderFromMemory(byte* vsCode, byte* fsCode);
+    internal static partial Interop.Shader LoadShaderFromMemory(byte* vsCode, byte* fsCode);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsShaderValid(Shader shader);
+    internal static partial bool IsShaderValid(Interop.Shader shader);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial int GetShaderLocation(Shader shader, byte* uniformName);
+    internal static partial int GetShaderLocation(Interop.Shader shader, byte* uniformName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial int GetShaderLocationAttrib(Shader shader, byte* attribName);
+    internal static partial int GetShaderLocationAttrib(Interop.Shader shader, byte* attribName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetShaderValue(Shader shader, int locIndex, void* value, int uniformType);
+    internal static partial void SetShaderValue(Interop.Shader shader, int locIndex, void* value, int uniformType);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetShaderValueV(Shader shader, int locIndex, void* value, int uniformType, int count);
+    internal static partial void SetShaderValueV(
+        Interop.Shader shader,
+        int locIndex,
+        void* value,
+        int uniformType,
+        int count);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetShaderValueMatrix(Shader shader, int locIndex, Matrix mat);
+    internal static partial void SetShaderValueMatrix(Interop.Shader shader, int locIndex, Interop.Matrix mat);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetShaderValueTexture(Shader shader, int locIndex, Texture texture);
+    internal static partial void SetShaderValueTexture(Interop.Shader shader, int locIndex, Interop.Texture texture);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadShader(Shader shader);
+    internal static partial void UnloadShader(Interop.Shader shader);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Ray GetScreenToWorldRay(Vector2 position, Camera3D camera);
+    internal static partial Interop.Ray GetScreenToWorldRay(Vector2 position, Interop.Camera3D camera);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Ray GetScreenToWorldRayEx(Vector2 position, Camera3D camera, int width, int height);
+    internal static partial Interop.Ray GetScreenToWorldRayEx(
+        Vector2 position,
+        Interop.Camera3D camera,
+        int width,
+        int height);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Vector2 GetWorldToScreen(Vector3 position, Camera3D camera);
+    internal static partial Vector2 GetWorldToScreen(Vector3 position, Interop.Camera3D camera);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Vector2 GetWorldToScreenEx(Vector3 position, Camera3D camera, int width, int height);
+    internal static partial Vector2 GetWorldToScreenEx(
+        Vector3 position,
+        Interop.Camera3D camera,
+        int width,
+        int height);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Vector2 GetWorldToScreen2D(Vector2 position, Camera2D camera);
+    internal static partial Vector2 GetWorldToScreen2D(Vector2 position, Interop.Camera2D camera);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Vector2 GetScreenToWorld2D(Vector2 position, Camera2D camera);
+    internal static partial Vector2 GetScreenToWorld2D(Vector2 position, Interop.Camera2D camera);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Matrix GetCameraMatrix(Camera3D camera);
+    internal static partial Interop.Matrix GetCameraMatrix(Interop.Camera3D camera);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Matrix GetCameraMatrix2D(Camera2D camera);
+    internal static partial Interop.Matrix GetCameraMatrix2D(Interop.Camera2D camera);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -607,18 +619,18 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial FilePathList LoadDirectoryFiles(byte* dirPath);
+    internal static partial Interop.FilePathList LoadDirectoryFiles(byte* dirPath);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial FilePathList LoadDirectoryFilesEx(
+    internal static partial Interop.FilePathList LoadDirectoryFilesEx(
         byte* basePath,
         byte* filter,
         [MarshalAs(UnmanagedType.U1)] bool scanSubdirs);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadDirectoryFiles(FilePathList files);
+    internal static partial void UnloadDirectoryFiles(Interop.FilePathList files);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -627,11 +639,11 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial FilePathList LoadDroppedFiles();
+    internal static partial Interop.FilePathList LoadDroppedFiles();
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadDroppedFiles(FilePathList files);
+    internal static partial void UnloadDroppedFiles(Interop.FilePathList files);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -678,20 +690,20 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial AutomationEventList LoadAutomationEventList(byte* fileName);
+    internal static partial Interop.AutomationEventList LoadAutomationEventList(byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadAutomationEventList(AutomationEventList list);
+    internal static partial void UnloadAutomationEventList(Interop.AutomationEventList list);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool ExportAutomationEventList(AutomationEventList list, byte* fileName);
+    internal static partial bool ExportAutomationEventList(Interop.AutomationEventList list, byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetAutomationEventList(AutomationEventList* list);
+    internal static partial void SetAutomationEventList(Interop.AutomationEventList* list);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -707,7 +719,7 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void PlayAutomationEvent(AutomationEvent @event);
+    internal static partial void PlayAutomationEvent(Interop.AutomationEvent @event);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -914,23 +926,27 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UpdateCamera(Camera3D* camera, int mode);
+    internal static partial void UpdateCamera(Interop.Camera3D* camera, int mode);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UpdateCameraPro(Camera3D* camera, Vector3 movement, Vector3 rotation, float zoom);
+    internal static partial void UpdateCameraPro(
+        Interop.Camera3D* camera,
+        Vector3 movement,
+        Vector3 rotation,
+        float zoom);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetShapesTexture(Texture texture, Rectangle source);
+    internal static partial void SetShapesTexture(Interop.Texture texture, Interop.Rectangle source);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Texture GetShapesTexture();
+    internal static partial Interop.Texture GetShapesTexture();
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Rectangle GetShapesTextureRectangle();
+    internal static partial Interop.Rectangle GetShapesTextureRectangle();
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -1057,11 +1073,11 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void DrawRectangleRec(Rectangle rec, Color color);
+    internal static partial void DrawRectangleRec(Interop.Rectangle rec, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void DrawRectanglePro(Rectangle rec, Vector2 origin, float rotation, Color color);
+    internal static partial void DrawRectanglePro(Interop.Rectangle rec, Vector2 origin, float rotation, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -1086,7 +1102,7 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DrawRectangleGradientEx(
-        Rectangle rec,
+        Interop.Rectangle rec,
         Color topLeft,
         Color bottomLeft,
         Color bottomRight,
@@ -1098,20 +1114,28 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void DrawRectangleLinesEx(Rectangle rec, float lineThick, Color color);
+    internal static partial void DrawRectangleLinesEx(Interop.Rectangle rec, float lineThick, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void DrawRectangleRounded(Rectangle rec, float roundness, int segments, Color color);
+    internal static partial void DrawRectangleRounded(
+        Interop.Rectangle rec,
+        float roundness,
+        int segments,
+        Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void DrawRectangleRoundedLines(Rectangle rec, float roundness, int segments, Color color);
+    internal static partial void DrawRectangleRoundedLines(
+        Interop.Rectangle rec,
+        float roundness,
+        int segments,
+        Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DrawRectangleRoundedLinesEx(
-        Rectangle rec,
+        Interop.Rectangle rec,
         float roundness,
         int segments,
         float lineThick,
@@ -1237,7 +1261,7 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool CheckCollisionRecs(Rectangle rec1, Rectangle rec2);
+    internal static partial bool CheckCollisionRecs(Interop.Rectangle rec1, Interop.Rectangle rec2);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -1247,7 +1271,7 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool CheckCollisionCircleRec(Vector2 center, float radius, Rectangle rec);
+    internal static partial bool CheckCollisionCircleRec(Vector2 center, float radius, Interop.Rectangle rec);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -1257,7 +1281,7 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool CheckCollisionPointRec(Vector2 point, Rectangle rec);
+    internal static partial bool CheckCollisionPointRec(Vector2 point, Interop.Rectangle rec);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -1291,70 +1315,84 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Rectangle GetCollisionRec(Rectangle rec1, Rectangle rec2);
+    internal static partial Interop.Rectangle GetCollisionRec(Interop.Rectangle rec1, Interop.Rectangle rec2);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image LoadImage(byte* fileName);
+    internal static partial Interop.Image LoadImage(byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image LoadImageRaw(byte* fileName, int width, int height, int format, int headerSize);
+    internal static partial Interop.Image LoadImageRaw(
+        byte* fileName,
+        int width,
+        int height,
+        int format,
+        int headerSize);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image LoadImageAnim(byte* fileName, int* frames);
+    internal static partial Interop.Image LoadImageAnim(byte* fileName, int* frames);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image LoadImageAnimFromMemory(byte* fileType, byte* fileData, int dataSize, int* frames);
+    internal static partial Interop.Image LoadImageAnimFromMemory(
+        byte* fileType,
+        byte* fileData,
+        int dataSize,
+        int* frames);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image LoadImageFromMemory(byte* fileType, byte* fileData, int dataSize);
+    internal static partial Interop.Image LoadImageFromMemory(byte* fileType, byte* fileData, int dataSize);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image LoadImageFromTexture(Texture texture);
+    internal static partial Interop.Image LoadImageFromTexture(Interop.Texture texture);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image LoadImageFromScreen();
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsImageValid(Image image);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadImage(Image image);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool ExportImage(Image image, byte* fileName);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial byte* ExportImageToMemory(Image image, byte* fileType, int* fileSize);
+    internal static partial Interop.Image LoadImageFromScreen();
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool ExportImageAsCode(Image image, byte* fileName);
+    internal static partial bool IsImageValid(Interop.Image image);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image GenImageColor(int width, int height, Color color);
+    internal static partial void UnloadImage(Interop.Image image);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image GenImageGradientLinear(int width, int height, int direction, Color start, Color end);
+    [return: MarshalAs(UnmanagedType.U1)]
+    internal static partial bool ExportImage(Interop.Image image, byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image GenImageGradientRadial(
+    internal static partial byte* ExportImageToMemory(Interop.Image image, byte* fileType, int* fileSize);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [return: MarshalAs(UnmanagedType.U1)]
+    internal static partial bool ExportImageAsCode(Interop.Image image, byte* fileName);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.Image GenImageColor(int width, int height, Color color);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.Image GenImageGradientLinear(
+        int width,
+        int height,
+        int direction,
+        Color start,
+        Color end);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.Image GenImageGradientRadial(
         int width,
         int height,
         float density,
@@ -1363,7 +1401,7 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image GenImageGradientSquare(
+    internal static partial Interop.Image GenImageGradientSquare(
         int width,
         int height,
         float density,
@@ -1372,7 +1410,7 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image GenImageChecked(
+    internal static partial Interop.Image GenImageChecked(
         int width,
         int height,
         int checksX,
@@ -1382,88 +1420,98 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image GenImageWhiteNoise(int width, int height, float factor);
+    internal static partial Interop.Image GenImageWhiteNoise(int width, int height, float factor);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image GenImagePerlinNoise(int width, int height, int offsetX, int offsetY, float scale);
+    internal static partial Interop.Image GenImagePerlinNoise(
+        int width,
+        int height,
+        int offsetX,
+        int offsetY,
+        float scale);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image GenImageCellular(int width, int height, int tileSize);
+    internal static partial Interop.Image GenImageCellular(int width, int height, int tileSize);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image GenImageText(int width, int height, byte* text);
+    internal static partial Interop.Image GenImageText(int width, int height, byte* text);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image ImageCopy(Image image);
+    internal static partial Interop.Image ImageCopy(Interop.Image image);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image ImageFromImage(Image image, Rectangle rec);
+    internal static partial Interop.Image ImageFromImage(Interop.Image image, Interop.Rectangle rec);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image ImageFromChannel(Image image, int selectedChannel);
+    internal static partial Interop.Image ImageFromChannel(Interop.Image image, int selectedChannel);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image ImageText(byte* text, int fontSize, Color color);
+    internal static partial Interop.Image ImageText(byte* text, int fontSize, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image ImageTextEx(Font font, byte* text, float fontSize, float spacing, Color tint);
+    internal static partial Interop.Image ImageTextEx(
+        Interop.Font font,
+        byte* text,
+        float fontSize,
+        float spacing,
+        Color tint);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageFormat(Image* image, int newFormat);
+    internal static partial void ImageFormat(Interop.Image* image, int newFormat);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageToPOT(Image* image, Color fill);
+    internal static partial void ImageToPOT(Interop.Image* image, Color fill);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageCrop(Image* image, Rectangle crop);
+    internal static partial void ImageCrop(Interop.Image* image, Interop.Rectangle crop);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageAlphaCrop(Image* image, float threshold);
+    internal static partial void ImageAlphaCrop(Interop.Image* image, float threshold);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageAlphaClear(Image* image, Color color, float threshold);
+    internal static partial void ImageAlphaClear(Interop.Image* image, Color color, float threshold);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageAlphaMask(Image* image, Image alphaMask);
+    internal static partial void ImageAlphaMask(Interop.Image* image, Interop.Image alphaMask);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageAlphaPremultiply(Image* image);
+    internal static partial void ImageAlphaPremultiply(Interop.Image* image);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageBlurGaussian(Image* image, int blurSize);
+    internal static partial void ImageBlurGaussian(Interop.Image* image, int blurSize);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageKernelConvolution(Image* image, float* kernel, int kernelSize);
+    internal static partial void ImageKernelConvolution(Interop.Image* image, float* kernel, int kernelSize);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageResize(Image* image, int newWidth, int newHeight);
+    internal static partial void ImageResize(Interop.Image* image, int newWidth, int newHeight);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageResizeNN(Image* image, int newWidth, int newHeight);
+    internal static partial void ImageResizeNN(Interop.Image* image, int newWidth, int newHeight);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void ImageResizeCanvas(
-        Image* image,
+        Interop.Image* image,
         int newWidth,
         int newHeight,
         int offsetX,
@@ -1472,63 +1520,63 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageMipmaps(Image* image);
+    internal static partial void ImageMipmaps(Interop.Image* image);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDither(Image* image, int rBpp, int gBpp, int bBpp, int aBpp);
+    internal static partial void ImageDither(Interop.Image* image, int rBpp, int gBpp, int bBpp, int aBpp);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageFlipVertical(Image* image);
+    internal static partial void ImageFlipVertical(Interop.Image* image);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageFlipHorizontal(Image* image);
+    internal static partial void ImageFlipHorizontal(Interop.Image* image);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageRotate(Image* image, int degrees);
+    internal static partial void ImageRotate(Interop.Image* image, int degrees);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageRotateCW(Image* image);
+    internal static partial void ImageRotateCW(Interop.Image* image);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageRotateCCW(Image* image);
+    internal static partial void ImageRotateCCW(Interop.Image* image);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageColorTint(Image* image, Color color);
+    internal static partial void ImageColorTint(Interop.Image* image, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageColorInvert(Image* image);
+    internal static partial void ImageColorInvert(Interop.Image* image);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageColorGrayscale(Image* image);
+    internal static partial void ImageColorGrayscale(Interop.Image* image);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageColorContrast(Image* image, float contrast);
+    internal static partial void ImageColorContrast(Interop.Image* image, float contrast);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageColorBrightness(Image* image, int brightness);
+    internal static partial void ImageColorBrightness(Interop.Image* image, int brightness);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageColorReplace(Image* image, Color color, Color replace);
+    internal static partial void ImageColorReplace(Interop.Image* image, Color color, Color replace);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Color* LoadImageColors(Image image);
+    internal static partial Color* LoadImageColors(Interop.Image image);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Color* LoadImagePalette(Image image, int maxPaletteSize, int* colorCount);
+    internal static partial Color* LoadImagePalette(Interop.Image image, int maxPaletteSize, int* colorCount);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -1540,28 +1588,28 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Rectangle GetImageAlphaBorder(Image image, float threshold);
+    internal static partial Interop.Rectangle GetImageAlphaBorder(Interop.Image image, float threshold);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Color GetImageColor(Image image, int x, int y);
+    internal static partial Color GetImageColor(Interop.Image image, int x, int y);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageClearBackground(Image* dst, Color color);
+    internal static partial void ImageClearBackground(Interop.Image* dst, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawPixel(Image* dst, int posX, int posY, Color color);
+    internal static partial void ImageDrawPixel(Interop.Image* dst, int posX, int posY, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawPixelV(Image* dst, Vector2 position, Color color);
+    internal static partial void ImageDrawPixelV(Interop.Image* dst, Vector2 position, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void ImageDrawLine(
-        Image* dst,
+        Interop.Image* dst,
         int startPosX,
         int startPosY,
         int endPosX,
@@ -1570,52 +1618,72 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawLineV(Image* dst, Vector2 start, Vector2 end, Color color);
+    internal static partial void ImageDrawLineV(Interop.Image* dst, Vector2 start, Vector2 end, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawLineEx(Image* dst, Vector2 start, Vector2 end, int thick, Color color);
+    internal static partial void ImageDrawLineEx(
+        Interop.Image* dst,
+        Vector2 start,
+        Vector2 end,
+        int thick,
+        Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawCircle(Image* dst, int centerX, int centerY, int radius, Color color);
+    internal static partial void ImageDrawCircle(Interop.Image* dst, int centerX, int centerY, int radius, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawCircleV(Image* dst, Vector2 center, int radius, Color color);
+    internal static partial void ImageDrawCircleV(Interop.Image* dst, Vector2 center, int radius, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawCircleLines(Image* dst, int centerX, int centerY, int radius, Color color);
+    internal static partial void ImageDrawCircleLines(
+        Interop.Image* dst,
+        int centerX,
+        int centerY,
+        int radius,
+        Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawCircleLinesV(Image* dst, Vector2 center, int radius, Color color);
+    internal static partial void ImageDrawCircleLinesV(Interop.Image* dst, Vector2 center, int radius, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawRectangle(Image* dst, int posX, int posY, int width, int height, Color color);
+    internal static partial void ImageDrawRectangle(
+        Interop.Image* dst,
+        int posX,
+        int posY,
+        int width,
+        int height,
+        Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawRectangleV(Image* dst, Vector2 position, Vector2 size, Color color);
+    internal static partial void ImageDrawRectangleV(Interop.Image* dst, Vector2 position, Vector2 size, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawRectangleRec(Image* dst, Rectangle rec, Color color);
+    internal static partial void ImageDrawRectangleRec(Interop.Image* dst, Interop.Rectangle rec, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawRectangleLines(Image* dst, Rectangle rec, int thick, Color color);
+    internal static partial void ImageDrawRectangleLines(
+        Interop.Image* dst,
+        Interop.Rectangle rec,
+        int thick,
+        Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawTriangle(Image* dst, Vector2 v1, Vector2 v2, Vector2 v3, Color color);
+    internal static partial void ImageDrawTriangle(Interop.Image* dst, Vector2 v1, Vector2 v2, Vector2 v3, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void ImageDrawTriangleEx(
-        Image* dst,
+        Interop.Image* dst,
         Vector2 v1,
         Vector2 v2,
         Vector2 v3,
@@ -1625,29 +1693,49 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawTriangleLines(Image* dst, Vector2 v1, Vector2 v2, Vector2 v3, Color color);
+    internal static partial void ImageDrawTriangleLines(
+        Interop.Image* dst,
+        Vector2 v1,
+        Vector2 v2,
+        Vector2 v3,
+        Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawTriangleFan(Image* dst, Vector2* points, int pointCount, Color color);
+    internal static partial void ImageDrawTriangleFan(Interop.Image* dst, Vector2* points, int pointCount, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawTriangleStrip(Image* dst, Vector2* points, int pointCount, Color color);
+    internal static partial void ImageDrawTriangleStrip(
+        Interop.Image* dst,
+        Vector2* points,
+        int pointCount,
+        Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDraw(Image* dst, Image src, Rectangle srcRec, Rectangle dstRec, Color tint);
+    internal static partial void ImageDraw(
+        Interop.Image* dst,
+        Interop.Image src,
+        Interop.Rectangle srcRec,
+        Interop.Rectangle dstRec,
+        Color tint);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ImageDrawText(Image* dst, byte* text, int posX, int posY, int fontSize, Color color);
+    internal static partial void ImageDrawText(
+        Interop.Image* dst,
+        byte* text,
+        int posX,
+        int posY,
+        int fontSize,
+        Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void ImageDrawTextEx(
-        Image* dst,
-        Font font,
+        Interop.Image* dst,
+        Interop.Font font,
         byte* text,
         Vector2 position,
         float fontSize,
@@ -1656,70 +1744,70 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Texture LoadTexture(byte* fileName);
+    internal static partial Interop.Texture LoadTexture(byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Texture LoadTextureFromImage(Image image);
+    internal static partial Interop.Texture LoadTextureFromImage(Interop.Image image);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Texture LoadTextureCubemap(Image image, int layout);
+    internal static partial Interop.Texture LoadTextureCubemap(Interop.Image image, int layout);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial RenderTexture LoadRenderTexture(int width, int height);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsTextureValid(Texture texture);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadTexture(Texture texture);
+    internal static partial Interop.RenderTexture LoadRenderTexture(int width, int height);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsRenderTextureValid(RenderTexture target);
+    internal static partial bool IsTextureValid(Interop.Texture texture);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadRenderTexture(RenderTexture target);
+    internal static partial void UnloadTexture(Interop.Texture texture);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UpdateTexture(Texture texture, void* pixels);
+    [return: MarshalAs(UnmanagedType.U1)]
+    internal static partial bool IsRenderTextureValid(Interop.RenderTexture target);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UpdateTextureRec(Texture texture, Rectangle rec, void* pixels);
+    internal static partial void UnloadRenderTexture(Interop.RenderTexture target);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void GenTextureMipmaps(Texture* texture);
+    internal static partial void UpdateTexture(Interop.Texture texture, void* pixels);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetTextureFilter(Texture texture, int filter);
+    internal static partial void UpdateTextureRec(Interop.Texture texture, Interop.Rectangle rec, void* pixels);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetTextureWrap(Texture texture, int wrap);
+    internal static partial void GenTextureMipmaps(Interop.Texture* texture);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void DrawTexture(Texture texture, int posX, int posY, Color tint);
+    internal static partial void SetTextureFilter(Interop.Texture texture, int filter);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void DrawTextureV(Texture texture, Vector2 position, Color tint);
+    internal static partial void SetTextureWrap(Interop.Texture texture, int wrap);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void DrawTexture(Interop.Texture texture, int posX, int posY, Color tint);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void DrawTextureV(Interop.Texture texture, Vector2 position, Color tint);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DrawTextureEx(
-        Texture texture,
+        Interop.Texture texture,
         Vector2 position,
         float rotation,
         float scale,
@@ -1727,14 +1815,18 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void DrawTextureRec(Texture texture, Rectangle source, Vector2 position, Color tint);
+    internal static partial void DrawTextureRec(
+        Interop.Texture texture,
+        Interop.Rectangle source,
+        Vector2 position,
+        Color tint);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DrawTexturePro(
-        Texture texture,
-        Rectangle source,
-        Rectangle dest,
+        Interop.Texture texture,
+        Interop.Rectangle source,
+        Interop.Rectangle dest,
         Vector2 origin,
         float rotation,
         Color tint);
@@ -1742,9 +1834,9 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DrawTextureNPatch(
-        Texture texture,
-        NPatchInfo nPatchInfo,
-        Rectangle dest,
+        Interop.Texture texture,
+        Interop.NPatchInfo nPatchInfo,
+        Interop.Rectangle dest,
         Vector2 origin,
         float rotation,
         Color tint);
@@ -1820,23 +1912,23 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Font GetFontDefault();
+    internal static partial Interop.Font GetFontDefault();
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Font LoadFont(byte* fileName);
+    internal static partial Interop.Font LoadFont(byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Font LoadFontEx(byte* fileName, int fontSize, int* codepoints, int codepointCount);
+    internal static partial Interop.Font LoadFontEx(byte* fileName, int fontSize, int* codepoints, int codepointCount);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Font LoadFontFromImage(Image image, Color key, int firstChar);
+    internal static partial Interop.Font LoadFontFromImage(Interop.Image image, Color key, int firstChar);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Font LoadFontFromMemory(
+    internal static partial Interop.Font LoadFontFromMemory(
         byte* fileType,
         byte* fileData,
         int dataSize,
@@ -1847,11 +1939,11 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsFontValid(Font font);
+    internal static partial bool IsFontValid(Interop.Font font);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial GlyphInfo* LoadFontData(
+    internal static partial Interop.GlyphInfo* LoadFontData(
         byte* fileData,
         int dataSize,
         int fontSize,
@@ -1862,9 +1954,9 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Image GenImageFontAtlas(
-        GlyphInfo* glyphs,
-        Rectangle** glyphRecs,
+    internal static partial Interop.Image GenImageFontAtlas(
+        Interop.GlyphInfo* glyphs,
+        Interop.Rectangle** glyphRecs,
         int glyphCount,
         int fontSize,
         int padding,
@@ -1872,16 +1964,16 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadFontData(GlyphInfo* glyphs, int glyphCount);
+    internal static partial void UnloadFontData(Interop.GlyphInfo* glyphs, int glyphCount);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadFont(Font font);
+    internal static partial void UnloadFont(Interop.Font font);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool ExportFontAsCode(Font font, byte* fileName);
+    internal static partial bool ExportFontAsCode(Interop.Font font, byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -1894,7 +1986,7 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DrawTextEx(
-        Font font,
+        Interop.Font font,
         byte* text,
         Vector2 position,
         float fontSize,
@@ -1904,7 +1996,7 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DrawTextPro(
-        Font font,
+        Interop.Font font,
         byte* text,
         Vector2 position,
         Vector2 origin,
@@ -1916,7 +2008,7 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DrawTextCodepoint(
-        Font font,
+        Interop.Font font,
         int codepoint,
         Vector2 position,
         float fontSize,
@@ -1925,7 +2017,7 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DrawTextCodepoints(
-        Font font,
+        Interop.Font font,
         int* codepoints,
         int codepointCount,
         Vector2 position,
@@ -1943,12 +2035,12 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Vector2 MeasureTextEx(Font font, byte* text, float fontSize, float spacing);
+    internal static partial Vector2 MeasureTextEx(Interop.Font font, byte* text, float fontSize, float spacing);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial Vector2 MeasureTextCodepoints(
-        Font font,
+        Interop.Font font,
         int* codepoints,
         int length,
         float fontSize,
@@ -1956,15 +2048,15 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial int GetGlyphIndex(Font font, int codepoint);
+    internal static partial int GetGlyphIndex(Interop.Font font, int codepoint);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial GlyphInfo GetGlyphInfo(Font font, int codepoint);
+    internal static partial Interop.GlyphInfo GetGlyphInfo(Interop.Font font, int codepoint);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Rectangle GetGlyphAtlasRec(Font font, int codepoint);
+    internal static partial Interop.Rectangle GetGlyphAtlasRec(Interop.Font font, int codepoint);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -2222,7 +2314,7 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void DrawRay(Ray ray, Color color);
+    internal static partial void DrawRay(Interop.Ray ray, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -2230,33 +2322,33 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Model LoadModel(byte* fileName);
+    internal static partial Interop.Model LoadModel(byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Model LoadModelFromMesh(Mesh mesh);
+    internal static partial Interop.Model LoadModelFromMesh(Interop.Mesh mesh);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsModelValid(Model model);
+    internal static partial bool IsModelValid(Interop.Model model);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadModel(Model model);
+    internal static partial void UnloadModel(Interop.Model model);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial BoundingBox GetModelBoundingBox(Model model);
+    internal static partial Interop.BoundingBox GetModelBoundingBox(Interop.Model model);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void DrawModel(Model model, Vector3 position, float scale, Color tint);
+    internal static partial void DrawModel(Interop.Model model, Vector3 position, float scale, Color tint);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DrawModelEx(
-        Model model,
+        Interop.Model model,
         Vector3 position,
         Vector3 rotationAxis,
         float rotationAngle,
@@ -2265,12 +2357,12 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void DrawModelWires(Model model, Vector3 position, float scale, Color tint);
+    internal static partial void DrawModelWires(Interop.Model model, Vector3 position, float scale, Color tint);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DrawModelWiresEx(
-        Model model,
+        Interop.Model model,
         Vector3 position,
         Vector3 rotationAxis,
         float rotationAngle,
@@ -2279,13 +2371,13 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void DrawBoundingBox(BoundingBox box, Color color);
+    internal static partial void DrawBoundingBox(Interop.BoundingBox box, Color color);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DrawBillboard(
-        Camera3D camera,
-        Texture texture,
+        Interop.Camera3D camera,
+        Interop.Texture texture,
         Vector3 position,
         float scale,
         Color tint);
@@ -2293,9 +2385,9 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DrawBillboardRec(
-        Camera3D camera,
-        Texture texture,
-        Rectangle source,
+        Interop.Camera3D camera,
+        Interop.Texture texture,
+        Interop.Rectangle source,
         Vector3 position,
         Vector2 size,
         Color tint);
@@ -2303,9 +2395,9 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DrawBillboardPro(
-        Camera3D camera,
-        Texture texture,
-        Rectangle source,
+        Interop.Camera3D camera,
+        Interop.Texture texture,
+        Interop.Rectangle source,
         Vector3 position,
         Vector3 up,
         Vector2 size,
@@ -2315,137 +2407,141 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UploadMesh(Mesh* mesh, [MarshalAs(UnmanagedType.U1)] bool dynamic);
+    internal static partial void UploadMesh(Interop.Mesh* mesh, [MarshalAs(UnmanagedType.U1)] bool dynamic);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UpdateMeshBuffer(Mesh mesh, int index, void* data, int dataSize, int offset);
+    internal static partial void UpdateMeshBuffer(Interop.Mesh mesh, int index, void* data, int dataSize, int offset);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadMesh(Mesh mesh);
+    internal static partial void UnloadMesh(Interop.Mesh mesh);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void DrawMesh(Mesh mesh, Material material, Matrix transform);
+    internal static partial void DrawMesh(Interop.Mesh mesh, Interop.Material material, Interop.Matrix transform);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void DrawMeshInstanced(Mesh mesh, Material material, Matrix* transforms, int instances);
+    internal static partial void DrawMeshInstanced(
+        Interop.Mesh mesh,
+        Interop.Material material,
+        Interop.Matrix* transforms,
+        int instances);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial BoundingBox GetMeshBoundingBox(Mesh mesh);
+    internal static partial Interop.BoundingBox GetMeshBoundingBox(Interop.Mesh mesh);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void GenMeshTangents(Mesh* mesh);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool ExportMesh(Mesh mesh, byte* fileName);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool ExportMeshAsCode(Mesh mesh, byte* fileName);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Mesh GenMeshPoly(int sides, float radius);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Mesh GenMeshPlane(float width, float length, int resX, int resZ);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Mesh GenMeshCube(float width, float height, float length);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Mesh GenMeshSphere(float radius, int rings, int slices);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Mesh GenMeshHemiSphere(float radius, int rings, int slices);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Mesh GenMeshCylinder(float radius, float height, int slices);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Mesh GenMeshCone(float radius, float height, int slices);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Mesh GenMeshTorus(float radius, float size, int radSeg, int sides);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Mesh GenMeshKnot(float radius, float size, int radSeg, int sides);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Mesh GenMeshHeightmap(Image heightmap, Vector3 size);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Mesh GenMeshCubicmap(Image cubicmap, Vector3 cubeSize);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Material* LoadMaterials(byte* fileName, int* materialCount);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Material LoadMaterialDefault();
+    internal static partial void GenMeshTangents(Interop.Mesh* mesh);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsMaterialValid(Material material);
+    internal static partial bool ExportMesh(Interop.Mesh mesh, byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadMaterial(Material material);
+    [return: MarshalAs(UnmanagedType.U1)]
+    internal static partial bool ExportMeshAsCode(Interop.Mesh mesh, byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetMaterialTexture(Material* material, int mapType, Texture texture);
+    internal static partial Interop.Mesh GenMeshPoly(int sides, float radius);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetModelMeshMaterial(Model* model, int meshId, int materialId);
+    internal static partial Interop.Mesh GenMeshPlane(float width, float length, int resX, int resZ);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ModelAnimation* LoadModelAnimations(byte* fileName, int* animCount);
+    internal static partial Interop.Mesh GenMeshCube(float width, float height, float length);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UpdateModelAnimation(Model model, ModelAnimation anim, float frame);
+    internal static partial Interop.Mesh GenMeshSphere(float radius, int rings, int slices);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.Mesh GenMeshHemiSphere(float radius, int rings, int slices);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.Mesh GenMeshCylinder(float radius, float height, int slices);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.Mesh GenMeshCone(float radius, float height, int slices);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.Mesh GenMeshTorus(float radius, float size, int radSeg, int sides);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.Mesh GenMeshKnot(float radius, float size, int radSeg, int sides);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.Mesh GenMeshHeightmap(Interop.Image heightmap, Vector3 size);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.Mesh GenMeshCubicmap(Interop.Image cubicmap, Vector3 cubeSize);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.Material* LoadMaterials(byte* fileName, int* materialCount);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.Material LoadMaterialDefault();
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [return: MarshalAs(UnmanagedType.U1)]
+    internal static partial bool IsMaterialValid(Interop.Material material);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void UnloadMaterial(Interop.Material material);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void SetMaterialTexture(Interop.Material* material, int mapType, Interop.Texture texture);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void SetModelMeshMaterial(Interop.Model* model, int meshId, int materialId);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.ModelAnimation* LoadModelAnimations(byte* fileName, int* animCount);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void UpdateModelAnimation(Interop.Model model, Interop.ModelAnimation anim, float frame);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void UpdateModelAnimationEx(
-        Model model,
-        ModelAnimation animA,
+        Interop.Model model,
+        Interop.ModelAnimation animA,
         float frameA,
-        ModelAnimation animB,
+        Interop.ModelAnimation animB,
         float frameB,
         float blend);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadModelAnimations(ModelAnimation* animations, int animCount);
+    internal static partial void UnloadModelAnimations(Interop.ModelAnimation* animations, int animCount);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsModelAnimationValid(Model model, ModelAnimation anim);
+    internal static partial bool IsModelAnimationValid(Interop.Model model, Interop.ModelAnimation anim);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -2455,32 +2551,44 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool CheckCollisionBoxes(BoundingBox box1, BoundingBox box2);
+    internal static partial bool CheckCollisionBoxes(Interop.BoundingBox box1, Interop.BoundingBox box2);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool CheckCollisionBoxSphere(BoundingBox box, Vector3 center, float radius);
+    internal static partial bool CheckCollisionBoxSphere(Interop.BoundingBox box, Vector3 center, float radius);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial RayCollision GetRayCollisionSphere(Ray ray, Vector3 center, float radius);
+    internal static partial Interop.RayCollision GetRayCollisionSphere(Interop.Ray ray, Vector3 center, float radius);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial RayCollision GetRayCollisionBox(Ray ray, BoundingBox box);
+    internal static partial Interop.RayCollision GetRayCollisionBox(Interop.Ray ray, Interop.BoundingBox box);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial RayCollision GetRayCollisionMesh(Ray ray, Mesh mesh, Matrix transform);
+    internal static partial Interop.RayCollision GetRayCollisionMesh(
+        Interop.Ray ray,
+        Interop.Mesh mesh,
+        Interop.Matrix transform);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial RayCollision GetRayCollisionTriangle(Ray ray, Vector3 p1, Vector3 p2, Vector3 p3);
+    internal static partial Interop.RayCollision GetRayCollisionTriangle(
+        Interop.Ray ray,
+        Vector3 p1,
+        Vector3 p2,
+        Vector3 p3);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial RayCollision GetRayCollisionQuad(Ray ray, Vector3 p1, Vector3 p2, Vector3 p3, Vector3 p4);
+    internal static partial Interop.RayCollision GetRayCollisionQuad(
+        Interop.Ray ray,
+        Vector3 p1,
+        Vector3 p2,
+        Vector3 p3,
+        Vector3 p4);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -2505,108 +2613,108 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Wave LoadWave(byte* fileName);
+    internal static partial Interop.Wave LoadWave(byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Wave LoadWaveFromMemory(byte* fileType, byte* fileData, int dataSize);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsWaveValid(Wave wave);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Sound LoadSound(byte* fileName);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Sound LoadSoundFromWave(Wave wave);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Sound LoadSoundAlias(Sound source);
+    internal static partial Interop.Wave LoadWaveFromMemory(byte* fileType, byte* fileData, int dataSize);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsSoundValid(Sound sound);
+    internal static partial bool IsWaveValid(Interop.Wave wave);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UpdateSound(Sound sound, void* data, int sampleCount);
+    internal static partial Interop.Sound LoadSound(byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadWave(Wave wave);
+    internal static partial Interop.Sound LoadSoundFromWave(Interop.Wave wave);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadSound(Sound sound);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadSoundAlias(Sound alias);
+    internal static partial Interop.Sound LoadSoundAlias(Interop.Sound source);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool ExportWave(Wave wave, byte* fileName);
+    internal static partial bool IsSoundValid(Interop.Sound sound);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void UpdateSound(Interop.Sound sound, void* data, int sampleCount);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void UnloadWave(Interop.Wave wave);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void UnloadSound(Interop.Sound sound);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void UnloadSoundAlias(Interop.Sound alias);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool ExportWaveAsCode(Wave wave, byte* fileName);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void PlaySound(Sound sound);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void StopSound(Sound sound);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void PauseSound(Sound sound);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ResumeSound(Sound sound);
+    internal static partial bool ExportWave(Interop.Wave wave, byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsSoundPlaying(Sound sound);
+    internal static partial bool ExportWaveAsCode(Interop.Wave wave, byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetSoundVolume(Sound sound, float volume);
+    internal static partial void PlaySound(Interop.Sound sound);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetSoundPitch(Sound sound, float pitch);
+    internal static partial void StopSound(Interop.Sound sound);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetSoundPan(Sound sound, float pan);
+    internal static partial void PauseSound(Interop.Sound sound);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Wave WaveCopy(Wave wave);
+    internal static partial void ResumeSound(Interop.Sound sound);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void WaveCrop(Wave* wave, int initFrame, int finalFrame);
+    [return: MarshalAs(UnmanagedType.U1)]
+    internal static partial bool IsSoundPlaying(Interop.Sound sound);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void WaveFormat(Wave* wave, int sampleRate, int sampleSize, int channels);
+    internal static partial void SetSoundVolume(Interop.Sound sound, float volume);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial float* LoadWaveSamples(Wave wave);
+    internal static partial void SetSoundPitch(Interop.Sound sound, float pitch);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void SetSoundPan(Interop.Sound sound, float pan);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.Wave WaveCopy(Interop.Wave wave);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void WaveCrop(Interop.Wave* wave, int initFrame, int finalFrame);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void WaveFormat(Interop.Wave* wave, int sampleRate, int sampleSize, int channels);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial float* LoadWaveSamples(Interop.Wave wave);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -2614,124 +2722,124 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Music LoadMusicStream(byte* fileName);
+    internal static partial Interop.Music LoadMusicStream(byte* fileName);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial Music LoadMusicStreamFromMemory(byte* fileType, byte* data, int dataSize);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsMusicValid(Music music);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadMusicStream(Music music);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void PlayMusicStream(Music music);
+    internal static partial Interop.Music LoadMusicStreamFromMemory(byte* fileType, byte* data, int dataSize);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsMusicStreamPlaying(Music music);
+    internal static partial bool IsMusicValid(Interop.Music music);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UpdateMusicStream(Music music);
+    internal static partial void UnloadMusicStream(Interop.Music music);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void StopMusicStream(Music music);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void PauseMusicStream(Music music);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ResumeMusicStream(Music music);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SeekMusicStream(Music music, float position);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetMusicVolume(Music music, float volume);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetMusicPitch(Music music, float pitch);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetMusicPan(Music music, float pan);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial float GetMusicTimeLength(Music music);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial float GetMusicTimePlayed(Music music);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial AudioStream LoadAudioStream(uint sampleRate, uint sampleSize, uint channels);
+    internal static partial void PlayMusicStream(Interop.Music music);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsAudioStreamValid(AudioStream stream);
+    internal static partial bool IsMusicStreamPlaying(Interop.Music music);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UnloadAudioStream(AudioStream stream);
+    internal static partial void UpdateMusicStream(Interop.Music music);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void UpdateAudioStream(AudioStream stream, void* data, int frameCount);
+    internal static partial void StopMusicStream(Interop.Music music);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void PauseMusicStream(Interop.Music music);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void ResumeMusicStream(Interop.Music music);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void SeekMusicStream(Interop.Music music, float position);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void SetMusicVolume(Interop.Music music, float volume);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void SetMusicPitch(Interop.Music music, float pitch);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void SetMusicPan(Interop.Music music, float pan);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial float GetMusicTimeLength(Interop.Music music);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial float GetMusicTimePlayed(Interop.Music music);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial Interop.AudioStream LoadAudioStream(uint sampleRate, uint sampleSize, uint channels);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsAudioStreamProcessed(AudioStream stream);
+    internal static partial bool IsAudioStreamValid(Interop.AudioStream stream);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void PlayAudioStream(AudioStream stream);
+    internal static partial void UnloadAudioStream(Interop.AudioStream stream);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void PauseAudioStream(AudioStream stream);
-
-    [LibraryImport(LibraryName)]
-    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void ResumeAudioStream(AudioStream stream);
+    internal static partial void UpdateAudioStream(Interop.AudioStream stream, void* data, int frameCount);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    internal static partial bool IsAudioStreamPlaying(AudioStream stream);
+    internal static partial bool IsAudioStreamProcessed(Interop.AudioStream stream);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void StopAudioStream(AudioStream stream);
+    internal static partial void PlayAudioStream(Interop.AudioStream stream);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetAudioStreamVolume(AudioStream stream, float volume);
+    internal static partial void PauseAudioStream(Interop.AudioStream stream);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetAudioStreamPitch(AudioStream stream, float pitch);
+    internal static partial void ResumeAudioStream(Interop.AudioStream stream);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial void SetAudioStreamPan(AudioStream stream, float pan);
+    [return: MarshalAs(UnmanagedType.U1)]
+    internal static partial bool IsAudioStreamPlaying(Interop.AudioStream stream);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void StopAudioStream(Interop.AudioStream stream);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void SetAudioStreamVolume(Interop.AudioStream stream, float volume);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void SetAudioStreamPitch(Interop.AudioStream stream, float pitch);
+
+    [LibraryImport(LibraryName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void SetAudioStreamPan(Interop.AudioStream stream, float pan);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -2740,19 +2848,19 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void SetAudioStreamCallback(
-        AudioStream stream,
+        Interop.AudioStream stream,
         delegate* unmanaged[Cdecl]<void*, uint, void> callback);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void AttachAudioStreamProcessor(
-        AudioStream stream,
+        Interop.AudioStream stream,
         delegate* unmanaged[Cdecl]<void*, uint, void> processor);
 
     [LibraryImport(LibraryName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void DetachAudioStreamProcessor(
-        AudioStream stream,
+        Interop.AudioStream stream,
         delegate* unmanaged[Cdecl]<void*, uint, void> processor);
 
     [LibraryImport(LibraryName)]
