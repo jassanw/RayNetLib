@@ -142,6 +142,47 @@ The [probe](../tests/diagnostics/Heap.c) reads normal blocks from the static MSV
 
 On Windows x64 the warm baseline was zero blocks. A 64 × 64 RGBA8 image, 256 mono float samples and a 4,096-byte native buffer produced exactly three live blocks totaling 21,504 bytes. After 10,000 create and dispose cycles, both counters returned to zero. The retained buffer control gave exit 1 with one extra block and 4,096 bytes, then both counters returned to zero after cleanup. The manual custom CI run includes both checks.
 
+## Input snapshots and resource cleanup
+
+`Window.GetKeyState` returns a value containing down, pressed, released and repeated flags. To reuse observations in several systems, capture keys into caller storage once after polling or replay. Sample again when another event should be visible. Capture leaves both the key queue and character queue alone. For one flag on one key, call the individual query.
+
+```csharp
+Span<KeyState> states = stackalloc KeyState[2];
+window.GetKeyStates([Key.A, Key.D], states);
+int direction = (states[1].Down ? 1 : 0) - (states[0].Down ? 1 : 0);
+```
+
+The [keyboard benchmark](../benchmarks/Keys.cs) replays a key press and checks the same four flags for eight keys and eight readers in each of 10,000 simulated updates. No frame or event polling occurs inside the timer. On Windows x64, .NET 11.0.0 with tiered compilation disabled, six alternating runs gave these medians and ranges. Timings came from a shared host.
+
+| Method | Median ms | Range ms |
+| --- | ---: | ---: |
+| Poll each flag for each reader | 33.24 | 31.18 to 62.28 |
+| Sample the registered span once | 7.07 | 6.83 to 8.02 |
+| Sample on first access with a bit mask | 7.85 | 7.49 to 8.73 |
+
+Each snapshot variant reads 32 native flags per update in place of 256. Their ranges overlap. Explicit snapshots avoid hidden cache invalidation on replay. The consumer checks duplicate keys, a short destination, the key queue and a retained snapshot across release and the next frame.
+
+The [resource benchmark](../benchmarks/Lifetimes.cs) measures tracking and disposing 8,192 precreated test objects. Both versions require the same reverse order and verify early, repeated and out-of-order disposal. A forward list search for each release took a median 200.18 ms (176.94 to 231.34). Removing the last reference directly took 0.278 ms (0.262 to 0.888). All six pairs and the keyboard samples allocated zero managed bytes on the calling thread. The measurement excludes object construction and native destruction. Arbitrary early removal can still scan the list. The packaged window test exercises 256 real textures, releases every other texture early, closes the window and checks repeated disposal.
+
+## Wrapper comparison
+
+Run `./benchmarks/CompareWrappers.ps1` in PowerShell 7 on Windows x64 with the official package staged. The [shared loop](../benchmarks/wrappers/Polygon.cs) runs one million alternating point-in-polygon hits and misses per process. It checks 500,000 hits and zero timed managed bytes. It reads the binary actually loaded in each process and records the full SHA-256 in the CSV. The two external wrappers are benchmark dependencies only.
+
+Six rotating rounds on .NET 11.0.0, with tiered compilation disabled, gave the following results. Ranges overlap on this shared host, and Hexa loaded a different build. No general throughput ranking follows from this experiment.
+
+| Wrapper | Native SHA-256 prefix | Median ns per query | Range ns |
+| --- | --- | ---: | ---: |
+| RayNetLib 1.0 candidate | C62606798C3F | 39.57 | 21.48 to 78.30 |
+| Raylib-cs 8.1.0 | C62606798C3F | 26.88 | 17.13 to 83.11 |
+| Hexa.NET.Raylib 1.2.2 | C5CF3C83DB6D | 30.55 | 22.27 to 38.70 |
+
+## 1.0 evidence
+
+* [Pixel edits and transfers](PixelEdits.md) cover P13, P14 and P19.
+* [Bulk operations](Bulk.md) cover P06.4 through P06.8 and P20. Test the scalar path separately on each architecture.
+* [Atlas drawing, primitive spans and HUD text](Batches.md) cover P12, P16 and P18. Allocation results and synchronization costs are reported separately.
+* [Release checks](Release.md) cover package provenance, compatibility and outstanding host runs. The diagnostic native heap measures CPU allocations in a separate debug DLL. It does not measure driver allocations.
+
 ## Native milestone evidence
 
 The Windows x64 and x86 consumers passed the package, OpenGL, input replay and muted mixer tests with RayNetLib.Native. Both libraries exported 600 functions and passed 763 ABI facts plus by-value probes. The deliberately incorrect offset failed on both. The SDK package validator compared the managed package against `a8bdef9` with parameter-name checking enabled. The only package dependency is now RayNetLib.Native.

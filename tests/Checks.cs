@@ -2,7 +2,9 @@
 #:property PublishAot=false
 #:property AllowUnsafeBlocks=true
 #:include ColorChecks.cs
-#:package RayNetLib@0.1.0-alpha.4
+#:include BatchChecks.cs
+#:include BulkChecks.cs
+#:package RayNetLib@1.0.0
 #:include MediaChecks.cs
 #:include CallbackChecks.cs
 #:include AnimationChecks.cs
@@ -27,6 +29,7 @@ if (ridIndex >= 0)
     Console.WriteLine($"Package consumer runtime {actual}.");
 }
 
+BulkChecks.Run();
 if (args.Contains("--scalar-pixels"))
 {
     Check(!System.Runtime.Intrinsics.Vector128.IsHardwareAccelerated);
@@ -133,6 +136,7 @@ static void CheckWindow()
 
     DesktopChecks.Windowed(window);
     DrawingChecks.Windowed(window);
+    BatchChecks.Windowed(window);
     PixelChecks.Windowed(window);
     EventChecks.Windowed(window);
     InputChecks.Windowed(window);
@@ -141,7 +145,16 @@ static void CheckWindow()
     ModelChecks.Windowed(window);
     MediaChecks.Windowed(window);
     AnimationChecks.Windowed(window);
+    using var image = Image.Solid(2, 2, Color.White);
+    var textures = new Texture[256];
+    for (int i = 0; i < textures.Length; i++) textures[i] = window.Upload(image);
+    for (int i = 1; i < textures.Length; i += 2) textures[i].Dispose();
     window.Dispose();
+    foreach (var texture in textures)
+    {
+        texture.Dispose();
+        Throws<ObjectDisposedException>(() => _ = texture.Width);
+    }
     Throws<ObjectDisposedException>(() => _ = window.ShouldClose);
     using var reopened = new Window(320, 180, "Reopened");
     Draw(reopened);

@@ -2,7 +2,7 @@
 
 This is the historical baseline at `a8bdef9`. For the switch to RayNetLib.Native, see the [native build guide](Native.md) and [performance experiments](Performance.md).
 
-The public library has a mapped operation for every raylib 6.0 function. **Behavioral coverage is partial.** Keep the package in alpha until the remaining semantics, platforms and device paths have evidence.
+The public library has a mapped operation for every raylib 6.0 function. **Behavioral coverage is partial.** The alpha audit recommended additional platform and device evidence before publication. Use the [1.0 release checklist](Release.md) for the current gates.
 
 | Measure | Count | Evidence |
 | --- | ---: | --- |

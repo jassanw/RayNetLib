@@ -28,7 +28,7 @@ Each archive must contain the binding generator's header, allowing for line endi
 
 ## Switching packages
 
-The repository maps both package IDs to `native/feed`. Keep one pair in that directory. Move the old packages elsewhere before switching providers, then use a fresh NuGet cache and repack the managed package. The managed version is shared by both builds. In PowerShell set `$env:NUGET_PACKAGES = Join-Path $PWD "artifacts/cache-$([guid]::NewGuid())"` for the session. The verifier always restores a consumer from the selected pair in isolation and compares the installed library to the packaged bytes.
+The repository maps both package IDs to `native/feed`. Keep one pair in that directory. Move the old packages elsewhere before switching providers, then use a fresh NuGet cache and repack the managed package. The local managed package takes the same prerelease suffix as its native dependency. The repository’s consumer references follow that version automatically. Never publish either local package. In PowerShell set `$env:NUGET_PACKAGES = Join-Path $PWD "artifacts/cache-$([guid]::NewGuid())"` for the session. The verifier always restores a consumer from the selected pair in isolation and compares the installed library to the packaged bytes.
 
 ## Optional source builds
 
@@ -49,6 +49,6 @@ Use the corresponding developer shell for Windows x86 or Arm64. Linux requires a
 
 Each CI matrix job consumes the same package pair and runs the C ABI and export probe on its host. For x86 on 64-bit Windows use `--packed --runtime path/to/x86/dotnet.exe --rid win-x86` with a .NET 11 x86 runtime. Build the ABI probe in the corresponding developer shell and run it with the same host. See [the release checks](../eng/raylib/README.md) for the negative ABI control.
 
-Use `--also-scalar` to repeat the pixel checks in a second consumer process with hardware intrinsics disabled. The CI matrix runs this check on every target.
+Use `--also-scalar` to repeat the pixel, audio sample, transform and collision checks in a second consumer process with hardware intrinsics disabled. The CI matrix runs this check on every target.
 
 A headless job establishes loading and the covered CPU operations on that runner. Add `--window --audio` on a machine with a working OpenGL display and an audio device to exercise rendering and the muted mixer.

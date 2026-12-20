@@ -1,6 +1,6 @@
 #!/usr/bin/env dotnet
 #:property PublishAot=true
-#:package RayNetLib@0.1.0-alpha.4
+#:package RayNetLib@1.0.0
 
 using RayNetLib;
 using System.Numerics;
@@ -20,4 +20,6 @@ image.Invert();
 image.ReplaceColor(Color.Black, new Color(42, 9, 37, 10));
 if (image[0, 0] != new Color(42, 9, 37, 10) || image[4, 2] != image[0, 0])
     throw new InvalidOperationException("RGBA edit failed.");
+image.EditRgba(static pixels => pixels[0] = Color.White);
+if (image[0, 0] != Color.White) throw new InvalidOperationException("Scoped pixel edit failed.");
 Console.WriteLine("Native AOT polygon, image and RGBA edit smoke passed.");

@@ -5,3 +5,11 @@ obj/
 artifacts/
 BenchmarkDotNet.Artifacts/
 *.user
+.agents/
+.codex/
+*.nupkg
+*.snupkg
+*.nettrace
+*.binlog
+.env
+.env.*

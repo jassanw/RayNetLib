@@ -188,9 +188,18 @@ Start with existing public methods. Keep a scalar reference and the same native 
 | P06.8 | Performance and allocation checks | Run at least five alternating pairs after warmup. Require repeatable gains outside noise, investigate regressions over 5%, and measure native memory separately from managed bytes. |
 | P06.9 | Cross-platform validation | Run the packaged tests on x86, x64 and Arm64 with SIMD enabled and disabled. Record host-specific timings and JIT output before claiming a gain on each architecture. |
 
-## Preparing for 1.0
+## 1.0 implementation and validation
 
-The first P22 regression checks cover packed colors. The first [P21 diagnostics](docs/Performance.md#p21-native-heap-diagnostics) cover image, wave and buffer lifetimes on Windows x64. In alpha.4, P11 moves `Color.ToRgba` and `Color.FromRgba` to C# with [parity tests and timing results](docs/Performance.md#p11-and-p22-packed-rgba) for Windows x64 and x86. P13 is next.
+The first P22 regression checks cover packed colors. The first [P21 diagnostics](docs/Performance.md#p21-native-heap-diagnostics) cover image, wave and buffer lifetimes on Windows x64. In alpha.4, P11 moves `Color.ToRgba` and `Color.FromRgba` to C# with [parity tests and timing results](docs/Performance.md#p11-and-p22-packed-rgba) for Windows x64 and x86. The [1.0 experiments](docs/Performance.md#10-evidence) cover the subsequent implementation. The [release checklist](docs/Release.md) tracks distribution and hosted verification.
+
+| Area | Release implementation | Remaining validation |
+| --- | --- | --- |
+| P06.4 to P06.9, P20 | [Audio, transforms, collision and matrix conversion](docs/Bulk.md) | Matching Arm64 hardware and platform-specific timings |
+| P07, P09, P10 | Ownership checks, Native AOT smoke and [comparison consumers](docs/Performance.md#wrapper-comparison) | Hosted AOT and broader hardware coverage |
+| P12, P16, P18 | [Ordered span drawing, prepared labels and UTF-8 formatting](docs/Batches.md) | CPU timings overlap. Each sprite still uses a native call. |
+| P13, P14, P19 | [Scoped pixels, strided texture rectangles and bulk color edits](docs/PixelEdits.md) | GPU time varies by driver |
+| P15, P17 | [Key snapshots and reverse disposal](docs/Performance.md#input-snapshots-and-resource-cleanup) | Replay and ownership tests are part of the desktop consumer |
+| P21, P22 | Debug heap control, deterministic workload checks, release compatibility and artifact checks | Actual seven-host run and device-specific rendering and audio evidence |
 
 Run the regression checks before optimizing an operation. Start with P22 and P21, then P11, P13, P14 and P16. Continue with P06.4 through P06.9, P19 and P20. Address rendering and input with P12, P15, P17 and P18. Close with P07, P09, P10 and matching host runs. Keep public signatures and parameter names compatible with the previous package.
 

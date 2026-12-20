@@ -1,13 +1,17 @@
 # RayNetLib
 
 RayNetLib is a .NET 11 and C# 15 wrapper for [raylib 6.0](https://github.com/raysan5/raylib/releases/tag/6.0).
-The alpha package covers desktop input, 2D and 3D drawing, images, textures, shaders, text, models, files, automation, audio and streaming. Public wrappers use scoped drawing, disposable resource owners, spans and System.Numerics. Native declarations stay internal.
+The library covers desktop input, 2D and 3D drawing, images, textures, shaders, text, models, files, automation, audio and streaming. Public wrappers use scoped drawing, disposable resource owners, spans and System.Numerics. Native declarations stay internal.
 
-In the source checkout, `ROADMAP.md` describes the binding generator design, delivery order and performance goals.
+Install the managed package with `dotnet package add RayNetLib --version 1.0.0` once it is published. It brings in RayNetLib.Native 6.0.0. To try the release locally before publication, follow [Build from source](#build-from-source).
+
+[Release notes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Reporting security issues](SECURITY.md)
+
+In the source checkout, [the roadmap](ROADMAP.md) describes the binding generator design, delivery order and performance goals.
 `docs/raylib-6.0-coverage.csv` maps each raylib 6.0 function to a work item.
 `eng/raylib/README.md` explains how to regenerate and verify the internal bindings.
 The generated sources are checked in, so building the package requires no generator step.
-See `docs/implementation.csv` for the C# operation associated with each symbol and `docs/ReleaseAudit.md` for platform results and open gaps. Full behavioral parity remains unverified.
+See `docs/implementation.csv` for the C# operation associated with each symbol and [the 1.0 checklist](docs/Release.md) for platform results and open gaps. Full behavioral parity remains unverified.
 
 | Source checkout guide | Topics |
 | --- | --- |
@@ -21,9 +25,11 @@ See `docs/implementation.csv` for the C# operation associated with each symbol a
 
 ## Draw a frame
 
-Reference the package in a .NET 11 app. For a file-based app, add `#:package RayNetLib@0.1.0-alpha.4` above the following code once your NuGet source contains the package.
+Save the following as `Game.cs` and run `dotnet run --file Game.cs` with .NET 11 and a NuGet source containing both packages.
 
 ```csharp
+#:package RayNetLib@1.0.0
+
 using RayNetLib;
 
 using var window = new Window(800, 450, "RayNetLib");
@@ -48,6 +54,19 @@ Repeat the first point at the end to close the outline. Polygon hit testing clos
 [raylib's intersection rules](https://github.com/raysan5/raylib/blob/6.0/src/rshapes.c#L2156-L2182),
 it returns `false` for collinear segments, even when they share an endpoint.
 `Color` defaults to opaque when you supply RGB. `ToRgba()` returns `0xRRGGBBAA`.
+
+## Hot paths
+
+Use [scoped image edits](docs/PixelEdits.md) to change RGBA8 pixels in place. [Drawing batches](docs/Batches.md) accept spans and preserve draw order. [Bulk operations](docs/Bulk.md) process audio samples, points and collision queries. See [performance experiments](docs/Performance.md) for measured results and limits.
+
+```csharp
+using var image = Image.Solid(128, 128, Color.White);
+image.EditRgba(static pixels => pixels[..128].Fill(Color.Black));
+```
+
+## Licensing
+
+[MIT](LICENSE) covers the original RayNetLib code by jassanw. RayNetLib is an independent wrapper. [raylib](https://www.raylib.com/) is developed by Ramon Santamaria and contributors under the [zlib license](eng/raylib/6.0/LICENSE). The pinned sources, generated bindings and distributed libraries retain their upstream attribution. See the [third-party notices](native/THIRD-PARTY-NOTICES.txt) and [distribution checklist](docs/Release.md).
 
 ## Build from source
 

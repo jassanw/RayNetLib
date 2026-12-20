@@ -1,0 +1,28 @@
+# RayNetLib
+
+Build desktop games in C# 15 with .NET 11 and [raylib 6.0](https://github.com/raysan5/raylib/releases/tag/6.0). RayNetLib wraps the native library with disposable owners, scoped drawing, spans and System.Numerics. RayNetLib.Native installs automatically.
+
+Save this file as `Game.cs` and run `dotnet run --file Game.cs` with the .NET 11 SDK.
+
+```csharp
+#:package RayNetLib@1.0.0
+
+using RayNetLib;
+
+using var window = new Window(800, 450, "RayNetLib");
+window.SetTargetFps(60);
+while (!window.ShouldClose)
+{
+    using var frame = window.BeginFrame(new Color(23, 29, 44));
+    frame.DrawCircle(window.MousePosition, 12, new Color(70, 226, 175));
+    frame.DrawText("Move the mouse", 24, 24, 20, Color.White);
+}
+```
+
+Keep the window and its drawing operations on the main thread. Disposing the frame presents it and polls input. Dispose textures before closing their window.
+
+The package includes official raylib builds for Windows x86, x64 and Arm64, Linux x64 and Arm64, and macOS x64 and Arm64. Linux needs glibc 2.38 or newer and libX11.so.6. Drawing needs a display and an OpenGL driver. See the [platform notes](https://github.com/jassanw/RayNetLib/blob/v1.0.0/docs/Native.md) for alternatives.
+
+[Source and examples](https://github.com/jassanw/RayNetLib) · [Release notes and limitations](https://github.com/jassanw/RayNetLib/blob/v1.0.0/CHANGELOG.md)
+
+jassanw licenses the original RayNetLib code under MIT. Ramon Santamaria and contributors develop raylib under the zlib license. See LICENSE, raylib/LICENSE and THIRD-PARTY-NOTICES.txt in the package.

@@ -1,8 +1,21 @@
 <Project>
+  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)native/feed')">
+    <_LocalNative>$([System.IO.Directory]::GetFiles('$(MSBuildThisFileDirectory)native/feed', 'RayNetLib.Native.6.0.0-local.*.nupkg'))</_LocalNative>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(_LocalNative)' != ''">
+    <_LocalVersion>$([System.IO.Path]::GetFileNameWithoutExtension('$(_LocalNative)').Replace('RayNetLib.Native.6.0.0-', '1.0.0-'))</_LocalVersion>
+    <PackageVersion Condition="'$(MSBuildProjectName)' == 'RayNetLib.cs'">$(_LocalVersion)</PackageVersion>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_LocalNative)' != ''">
+    <PackageReference Update="RayNetLib" Version="$(_LocalVersion)" />
+  </ItemGroup>
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'RayNetLib.cs'">
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'RayNetLib.cs'">
-    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="docs/NuGet.md" Pack="true" PackagePath="README.md" />
+    <None Include="LICENSE" Pack="true" PackagePath="/" />
+    <None Include="eng/raylib/6.0/LICENSE" Pack="true" PackagePath="raylib/" />
+    <None Include="native/THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>

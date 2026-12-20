@@ -7,8 +7,13 @@
 #:property PackAsTool=false
 #:property IsPackable=true
 #:property PackageId=RayNetLib
-#:property Version=0.1.0-alpha.4
+#:property Version=1.0.0
 #:property Description="C# bindings for raylib with scoped drawing, span-based geometry and System.Numerics vectors."
-#:property PackageTags="raylib graphics gamedev"
+#:property PackageTags="raylib graphics gamedev game-development audio 2d 3d"
+#:property Authors="jassanw"
+#:property PackageLicenseExpression=MIT
+#:property RepositoryType=git
+#:property RepositoryUrl=https://github.com/jassanw/RayNetLib
+#:property PackageProjectUrl=https://github.com/jassanw/RayNetLib
 #:package RayNetLib.Native@6.0.0-* IncludeAssets=native
 #:include src/*.cs
