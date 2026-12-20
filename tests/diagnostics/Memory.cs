@@ -37,12 +37,13 @@ var after = Read();
 retained?.Dispose();
 var released = Read();
 Console.WriteLine($"After {cycles} cycles {after}. After control cleanup {released}.");
+if (retained != null && (after != (baseline.Blocks + 1, baseline.Bytes + 4096) || released != baseline))
+    throw new InvalidOperationException("Expected exactly one retained buffer and full recovery after disposal.");
 if (released != baseline || after != baseline)
 {
     Console.Error.WriteLine($"Live heap mismatch. Expected {baseline}, measured {after}, after cleanup {released}.");
     return 1;
 }
-if (retained != null) throw new InvalidOperationException("Missing retained allocation.");
 return 0;
 
 (nuint Blocks, nuint Bytes) Cycle()
