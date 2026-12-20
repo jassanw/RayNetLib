@@ -1,5 +1,7 @@
 using System.Buffers;
 using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics;
 using N = RayNetLib.Interop;
 
 namespace RayNetLib;
@@ -52,6 +54,14 @@ public readonly ref partial struct Frame
         NativeMethods.DrawMesh(mesh.Native, material.Native, NativeConvert.Matrix(transform));
     }
 
+    internal static void ConvertInstances(ReadOnlySpan<Matrix4x4> transforms, Span<N.Matrix> matrices)
+    {
+        for (int i = 0; i < transforms.Length; i++)
+            matrices[i] = Vector128.IsHardwareAccelerated
+                ? Unsafe.BitCast<Matrix4x4, N.Matrix>(Matrix4x4.Transpose(transforms[i]))
+                : NativeConvert.Matrix(transforms[i]);
+    }
+
     public unsafe void DrawInstances(Mesh mesh, Material material, ReadOnlySpan<Matrix4x4> transforms)
     {
         EnsureScene();
@@ -66,8 +76,7 @@ public readonly ref partial struct Frame
             (rented = ArrayPool<N.Matrix>.Shared.Rent(transforms.Length));
         try
         {
-            for (int i = 0; i < transforms.Length; i++)
-                matrices[i] = NativeConvert.Matrix(transforms[i]);
+            ConvertInstances(transforms, matrices);
             fixed (N.Matrix* data = matrices)
                 NativeMethods.DrawMeshInstanced(source, surface, data, transforms.Length);
         }
