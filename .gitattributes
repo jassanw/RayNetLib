@@ -1,0 +1,5 @@
+/eng/raylib/*/raylib.h -text -whitespace
+/eng/raylib/*/raylib_api.json -text -whitespace
+/eng/raylib/*/LICENSE -text -whitespace
+/docs/raylib-*-coverage.csv text eol=lf
+/src/*.g.cs text eol=lf
