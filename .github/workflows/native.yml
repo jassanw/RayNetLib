@@ -132,11 +132,13 @@ jobs:
         run: |
           set "DOTNET=dotnet"
           if "${{ matrix.rid }}"=="win-x86" set "DOTNET=artifacts\x86\dotnet.exe"
+          rem Run the verifier with the SDK host and the consumer with the target runtime.
+          dotnet build Verify.cs -c Release -o artifacts/verifier || exit /b 1
+          dotnet artifacts\verifier\Verify.dll --packed --also-scalar --runtime %DOTNET% --rid ${{ matrix.rid }} || exit /b 1
+          %DOTNET% artifacts\colors\Colors.dll || exit /b 1
           call "%VCVARS%" ${{ matrix.vcvars }} || exit /b 1
           set "CC=cl"
           %DOTNET% artifacts\abi\Check.dll || exit /b 1
-          %DOTNET% artifacts\colors\Colors.dll || exit /b 1
-          dotnet run --file Verify.cs -- --packed --also-scalar --runtime %DOTNET% --rid ${{ matrix.rid }}
       - if: inputs.custom && matrix.rid == 'win-x64'
         shell: cmd
         run: |
