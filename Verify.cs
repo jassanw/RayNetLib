@@ -9,13 +9,14 @@ using System.Xml.Linq;
 
 var options = new Queue<string>(args);
 string runtime = "dotnet", rid = Targets.Host;
-bool packed = false;
+bool packed = false, alsoScalar = false;
 List<string> checks = [];
 while (options.TryDequeue(out var option))
 {
     switch (option)
     {
         case "--packed": packed = true; break;
+        case "--also-scalar": alsoScalar = true; break;
         case "--runtime": runtime = options.Dequeue(); break;
         case "--rid": rid = options.Dequeue(); break;
         case "--window" or "--audio": checks.Add(option); break;
@@ -58,7 +59,15 @@ try
     if (File.Exists(Path.Join(output, "Raylib-cs.dll")))
         throw new InvalidOperationException("The managed Raylib-cs assembly leaked into the consumer.");
     VerifyAsset(native, output, asset, rid);
-    Run(runtime, [Path.Join(output, "Checks.dll"), "--rid", rid, .. checks]);
+    string consumer = Path.Join(output, "Checks.dll");
+    Run(runtime, [consumer, "--rid", rid, .. checks]);
+    if (alsoScalar)
+    {
+        var scalar = new ProcessStartInfo(runtime, [consumer, "--rid", rid, "--scalar-pixels"]);
+        scalar.Environment["DOTNET_EnableHWIntrinsic"] = "0";
+        if (Process.Run(scalar).ExitCode != 0)
+            throw new InvalidOperationException($"Scalar pixel checks failed on {rid}.");
+    }
 }
 finally
 {

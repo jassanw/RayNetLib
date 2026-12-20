@@ -25,6 +25,14 @@ if (ridIndex >= 0)
     Console.WriteLine($"Package consumer runtime {actual}.");
 }
 
+if (args.Contains("--scalar-pixels"))
+{
+    Check(!System.Runtime.Intrinsics.Vector128.IsHardwareAccelerated);
+    PixelChecks.Headless();
+    Console.WriteLine("Scalar pixel checks passed with hardware intrinsics disabled.");
+    return;
+}
+
 var color = new Color(0xf1, 0x32, 0x54, 0x76);
 Check(color.ToRgba() == 0xf1325476u);
 Check(Color.FromRgba(0xf1325476u) == color);

@@ -1,4 +1,7 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using N = RayNetLib.Interop;
 
 namespace RayNetLib;
@@ -439,7 +442,24 @@ public sealed unsafe partial class Image : IDisposable
 
     public void Invert()
     {
-        fixed (N.Image* image = &Editable) NativeMethods.ImageColorInvert(image);
+        ref var image = ref Editable;
+        if (image.format != (int)PixelFormat.R8G8B8A8)
+        {
+            fixed (N.Image* data = &image) NativeMethods.ImageColorInvert(data);
+            return;
+        }
+
+        var pixels = new Span<uint>(image.data, checked(image.width * image.height));
+        uint rgb = Unsafe.BitCast<Color, uint>(new Color(255, 255, 255, 0));
+        int i = 0;
+        if (Vector128.IsHardwareAccelerated)
+        {
+            var vectors = MemoryMarshal.Cast<uint, Vector128<uint>>(pixels);
+            var mask = Vector128.Create(rgb);
+            foreach (ref var vector in vectors) vector ^= mask;
+            i = vectors.Length * Vector128<uint>.Count;
+        }
+        for (; i < pixels.Length; i++) pixels[i] ^= rgb;
     }
 
     public void Grayscale()
@@ -459,7 +479,15 @@ public sealed unsafe partial class Image : IDisposable
 
     public void ReplaceColor(Color color, Color replace)
     {
-        fixed (N.Image* image = &Editable) NativeMethods.ImageColorReplace(image, color, replace);
+        ref var image = ref Editable;
+        if (image.format != (int)PixelFormat.R8G8B8A8)
+        {
+            fixed (N.Image* data = &image) NativeMethods.ImageColorReplace(data, color, replace);
+            return;
+        }
+
+        var pixels = new Span<uint>(image.data, checked(image.width * image.height));
+        pixels.Replace(Unsafe.BitCast<Color, uint>(color), Unsafe.BitCast<Color, uint>(replace));
     }
 
     public void Clear(Color color)

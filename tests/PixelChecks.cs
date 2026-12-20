@@ -34,6 +34,7 @@ public static class PixelChecks
 
         CheckGenerators();
         CheckEdits();
+        CheckPixelTransforms();
         CheckPainting();
 
         Span<byte> bytes = stackalloc byte[4];
@@ -134,6 +135,78 @@ public static class PixelChecks
         using var mip = Image.Solid(8, 8, Red);
         mip.GenerateMipmaps();
         Check(mip.Mipmaps == 4);
+    }
+
+    private static void CheckPixelTransforms()
+    {
+        Color match = new(12, 34, 56, 0);
+        Color replacement = new(78, 90, 123, 222);
+        Span<Color> original = stackalloc Color[65];
+        Span<Color> actual = stackalloc Color[65];
+        for (int count = 1; count <= original.Length; count++)
+        {
+            int width = count == 65 ? 13 : count;
+            using var image = Image.Solid(width, count / width, default);
+            for (int i = 0; i < count; i++)
+            {
+                original[i] = (i % 3) switch
+                {
+                    0 => match,
+                    1 => match with { A = 255 },
+                    _ => new((byte)i, (byte)(255 - i), 128, (byte)(3 * i))
+                };
+                image[i % width, i / width] = original[i];
+            }
+
+            image.Invert();
+            image.CopyColorsTo(actual);
+            for (int i = 0; i < count; i++)
+            {
+                var c = original[i];
+                Check(actual[i] == new Color((byte)(255 - c.R), (byte)(255 - c.G), (byte)(255 - c.B), c.A));
+            }
+            image.Invert();
+            image.CopyColorsTo(actual);
+            Check(actual[..count].SequenceEqual(original[..count]));
+            image.ReplaceColor(match, replacement);
+            image.CopyColorsTo(actual);
+            for (int i = 0; i < count; i++)
+                Check(actual[i] == (original[i] == match ? replacement : original[i]));
+            Check(image.Format == PixelFormat.R8G8B8A8 && image.Mipmaps == 1);
+        }
+
+        using var rgb = Image.Solid(3, 1, Red);
+        rgb.ConvertTo(PixelFormat.R8G8B8);
+        rgb.Invert();
+        Check(rgb.Format == PixelFormat.R8G8B8 && rgb[0, 0] == new Color(0, 255, 255));
+        rgb.ReplaceColor(new Color(0, 255, 255), Blue);
+        Check(rgb.Format == PixelFormat.R8G8B8 && rgb[2, 0] == Blue);
+
+        using var batch = Image.Solid(17, 13, Red);
+        void Edit()
+        {
+            batch.Invert();
+            batch.ReplaceColor(new Color(0, 255, 255), Red);
+        }
+        Edit();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1_000; i++) Edit();
+        long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        Check(bytes == 0 && batch[16, 12] == Red);
+        batch.GenerateMipmaps();
+        Throws<InvalidOperationException>(batch.Invert);
+        Throws<InvalidOperationException>(() => batch.ReplaceColor(Red, Blue));
+        batch.Dispose();
+        Throws<ObjectDisposedException>(batch.Invert);
+        Throws<ObjectDisposedException>(() => batch.ReplaceColor(Red, Blue));
+        Console.WriteLine($"RGBA inversion and replacement passed. 1,000 warmed pairs allocated {bytes} managed bytes.");
+    }
+
+    private static void Throws<T>(Action action) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new Exception($"Expected {typeof(T).Name}");
     }
 
     private static void CheckPainting()

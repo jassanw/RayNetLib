@@ -22,6 +22,8 @@ The default [pack tool](../tools/PackNative.cs) uses the [raylib 6.0 release](ht
 | osx-x64 | macos.tar.gz | libraylib.dylib |
 | osx-arm64 | macos.tar.gz | libraylib.dylib |
 
+Both official Linux libraries import glibc 2.38 symbols and link to `libX11.so.6`, even for headless operations. For older glibc systems, use a [source build](#optional-source-builds) on a compatible host.
+
 Each archive must contain the binding generator's header, allowing for line endings. The packer takes the actual shared library from each archive and copies the exact matching slice from the universal macOS library. It checks each binary's architecture, the seven package paths, the license and notices, and the packaged bytes before placing `RayNetLib.Native.6.0.0.nupkg` in `native/feed`. The official build ignores custom staging files.
 
 ## Switching packages
@@ -46,5 +48,7 @@ Use the corresponding developer shell for Windows x86 or Arm64. Linux requires a
 ## Runtime verification
 
 Each CI matrix job consumes the same package pair and runs the C ABI and export probe on its host. For x86 on 64-bit Windows use `--packed --runtime path/to/x86/dotnet.exe --rid win-x86` with a .NET 11 x86 runtime. Build the ABI probe in the corresponding developer shell and run it with the same host. See [the release checks](../eng/raylib/README.md) for the negative ABI control.
+
+Use `--also-scalar` to repeat the pixel checks in a second consumer process with hardware intrinsics disabled. The CI matrix runs this check on every target.
 
 A headless job establishes loading and the covered CPU operations on that runner. Add `--window --audio` on a machine with a working OpenGL display and an audio device to exercise rendering and the muted mixer.
