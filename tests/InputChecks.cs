@@ -46,7 +46,10 @@ public static class InputChecks
         catch (ArgumentException) { }
         bool found = false;
         for (int i = 0; i < 32; i++)
+        {
             if (window.ReadKey() == Key.B) { found = true; break; }
+        }
+
         Check(found);
         _ = window.TryReadCharacter(out _);
         window.Play(new(0, EventKind.KeyUp, (int)Key.B));
@@ -112,6 +115,9 @@ public static class InputChecks
 
     private static void Check(bool success, [CallerArgumentExpression(nameof(success))] string? expression = null)
     {
-        if (!success) throw new Exception($"Input check failed: {expression}");
+        if (!success)
+        {
+            throw new Exception($"Input check failed: {expression}");
+        }
     }
 }

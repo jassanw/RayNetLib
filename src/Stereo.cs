@@ -15,7 +15,10 @@ public readonly record struct StereoDevice(int Width, int Height, float ScreenWi
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Height);
             if (!(ScreenWidth > 0 && ScreenHeight > 0 && EyeToScreenDistance > 0 &&
                 LensSeparation > 0 && InterpupillaryDistance > 0))
+            {
                 throw new ArgumentException("Stereo distances must be positive.");
+            }
+
             var device = new N.VrDeviceInfo
             {
                 hResolution = Width, vResolution = Height,
@@ -73,7 +76,10 @@ public sealed class StereoConfig : IDisposable
     public void Dispose()
     {
         if (_disposed)
+        {
             return;
+        }
+
         _window.EnsureIdle(this);
         NativeMethods.UnloadVrStereoConfig(_config);
         _disposed = true;
@@ -88,7 +94,10 @@ public readonly ref partial struct Frame
         EnsureActive();
         ArgumentNullException.ThrowIfNull(config);
         if (Owner.HasMode(DrawMode.Camera3D) || Owner.HasMode(DrawMode.Camera2D))
+        {
             throw new InvalidOperationException("Begin stereo before the camera scope.");
+        }
+
         var native = config.Native;
         var scope = Enter(DrawMode.Stereo, config);
         NativeMethods.BeginVrStereoMode(native);

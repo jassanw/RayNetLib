@@ -49,14 +49,19 @@ public sealed unsafe partial class Image
             var adjustment = Vector128.Create(Unsafe.BitCast<Color, uint>(new Color(amount, amount, amount, 0))).AsByte();
             var limit = Vector128<byte>.AllBitsSet - adjustment;
             foreach (ref var vector in vectors)
+            {
                 vector = delta >= 0
                     ? Vector128.Min(vector, limit) + adjustment
                     : Vector128.ConditionalSelect(Vector128.LessThan(vector, adjustment), Vector128<byte>.One, vector - adjustment);
+            }
+
             pixels = pixels[(vectors.Length * 4)..];
         }
 
         foreach (ref var c in pixels)
+        {
             c = new Color(Channel(c.R + delta), Channel(c.G + delta), Channel(c.B + delta), c.A);
+        }
 
         // raylib 6.0 maps negatives to 1 but preserves an exact zero.
         static byte Channel(int value) => value < 0 ? (byte)1 : (byte)Math.Min(value, 255);

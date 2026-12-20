@@ -17,7 +17,9 @@ public static class Transform2D
         ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, source.Length, nameof(destination));
         destination = destination[..source.Length];
         if (source.Overlaps(destination, out int offset) && offset != 0)
+        {
             throw new ArgumentException("Overlapping spans must start at the same element.", nameof(destination));
+        }
 
         int i = 0;
         if (Vector128.IsHardwareAccelerated && source.Length >= 2)
@@ -38,6 +40,8 @@ public static class Transform2D
             i = pairs.Length * 2;
         }
         for (; i < source.Length; i++)
+        {
             destination[i] = translate ? Vector2.Transform(source[i], matrix) : Vector2.TransformNormal(source[i], matrix);
+        }
     }
 }

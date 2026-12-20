@@ -21,7 +21,10 @@ public sealed partial class Window : IDisposable
         FrameControl frameControl = FrameControl.Automatic)
     {
         if (frameControl is not (FrameControl.Automatic or FrameControl.Manual))
+        {
             throw new ArgumentOutOfRangeException(nameof(frameControl));
+        }
+
         _step = frameControl == FrameControl.Manual ? ManualStep.Draw : ManualStep.Automatic;
         ArgumentException.ThrowIfNullOrEmpty(title);
         if (title.Contains('\0'))
@@ -80,7 +83,10 @@ public sealed partial class Window : IDisposable
     {
         EnsureOpen();
         if (_step != ManualStep.Automatic)
+        {
             EnsureManual(ManualStep.Draw);
+        }
+
         if (_frameActive)
         {
             throw new InvalidOperationException("A frame is already active.");
@@ -143,11 +149,16 @@ public sealed partial class Window : IDisposable
         if (_frameActive && generation == _frameGeneration)
         {
             while (_depth > 0)
+            {
                 PopMode();
+            }
+
             _frameActive = false;
             NativeMethods.EndDrawing();
             if (_step != ManualStep.Automatic)
+            {
                 _step = ManualStep.Swap;
+            }
         }
     }
 

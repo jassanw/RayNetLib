@@ -36,9 +36,19 @@ public sealed unsafe class AudioProcessor : IDisposable
         _sampleBytes = source ? stream!.BitsPerSample / 8 : sizeof(float);
         _callback = Invoke;
         _entry = (delegate* unmanaged[Cdecl]<void*, uint, void>)Marshal.GetFunctionPointerForDelegate(_callback);
-        if (stream == null) NativeMethods.AttachAudioMixedProcessor(_entry);
-        else if (source) NativeMethods.SetAudioStreamCallback(stream.Native, _entry);
-        else NativeMethods.AttachAudioStreamProcessor(stream.Native, _entry);
+        if (stream == null)
+        {
+            NativeMethods.AttachAudioMixedProcessor(_entry);
+        }
+        else if (source)
+        {
+            NativeMethods.SetAudioStreamCallback(stream.Native, _entry);
+        }
+        else
+        {
+            NativeMethods.AttachAudioStreamProcessor(stream.Native, _entry);
+        }
+
         device.Track(this);
     }
 
@@ -51,8 +61,16 @@ public sealed unsafe class AudioProcessor : IDisposable
         try
         {
             block = new Span<byte>(buffer, checked((int)frames * _channels * _sampleBytes));
-            if (_source) block.Fill(silence);
-            if (Failure != null) return;
+            if (_source)
+            {
+                block.Fill(silence);
+            }
+
+            if (Failure != null)
+            {
+                return;
+            }
+
             switch (_process)
             {
                 case AudioProcess floats: floats(MemoryMarshal.Cast<byte, float>(block)); break;
@@ -69,12 +87,26 @@ public sealed unsafe class AudioProcessor : IDisposable
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _device.EnsureOpen();
         // All three native detach paths synchronize with the mixer lock.
-        if (_stream == null) NativeMethods.DetachAudioMixedProcessor(_entry);
-        else if (_source) NativeMethods.SetAudioStreamCallback(_stream.Native, null);
-        else NativeMethods.DetachAudioStreamProcessor(_stream.Native, _entry);
+        if (_stream == null)
+        {
+            NativeMethods.DetachAudioMixedProcessor(_entry);
+        }
+        else if (_source)
+        {
+            NativeMethods.SetAudioStreamCallback(_stream.Native, null);
+        }
+        else
+        {
+            NativeMethods.DetachAudioStreamProcessor(_stream.Native, _entry);
+        }
+
         GC.KeepAlive(_callback);
         _disposed = true;
         _stream?.Untrack(this);

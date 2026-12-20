@@ -2,6 +2,7 @@
 #:property PublishAot=false
 #:property AllowUnsafeBlocks=true
 #:include ColorChecks.cs
+#:include GeometryChecks.cs
 #:include BatchChecks.cs
 #:include BulkChecks.cs
 #:package RayNetLib@1.0.0
@@ -21,6 +22,8 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using RayNetLib;
 
+[assembly: DisableRuntimeMarshalling]
+
 int ridIndex = Array.IndexOf(args, "--rid");
 if (ridIndex >= 0)
 {
@@ -29,6 +32,7 @@ if (ridIndex >= 0)
     Console.WriteLine($"Package consumer runtime {actual}.");
 }
 
+GeometryChecks.CompareNative();
 BulkChecks.Run();
 if (args.Contains("--scalar-pixels"))
 {
@@ -76,9 +80,14 @@ Utf8Checks.Headless();
 MediaChecks.Headless();
 CallbackChecks.Headless();
 if (args.Contains("--audio"))
+{
     MediaChecks.Audio();
+}
+
 if (args.Contains("--window"))
+{
     CheckWindow();
+}
 
 Console.WriteLine("RayNetLib package checks passed.");
 
@@ -86,8 +95,13 @@ static int CountHits(ReadOnlySpan<Vector2> polygon)
 {
     int hits = 0;
     for (int i = 0; i < 100_000; i++)
+    {
         if (Collision.ContainsPoint(polygon, new Vector2(i % 2 == 0 ? 4 : 12, 4)))
+        {
             hits++;
+        }
+    }
+
     return hits;
 }
 
@@ -128,7 +142,10 @@ static void CheckWindow()
     {
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 10; i++)
+        {
             Draw(window);
+        }
+
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         Console.WriteLine($"10 frames, {bytes} managed bytes");
         Check(bytes == 0);
@@ -147,8 +164,16 @@ static void CheckWindow()
     AnimationChecks.Windowed(window);
     using var image = Image.Solid(2, 2, Color.White);
     var textures = new Texture[256];
-    for (int i = 0; i < textures.Length; i++) textures[i] = window.Upload(image);
-    for (int i = 1; i < textures.Length; i += 2) textures[i].Dispose();
+    for (int i = 0; i < textures.Length; i++)
+    {
+        textures[i] = window.Upload(image);
+    }
+
+    for (int i = 1; i < textures.Length; i += 2)
+    {
+        textures[i].Dispose();
+    }
+
     window.Dispose();
     foreach (var texture in textures)
     {
@@ -171,7 +196,9 @@ static void Draw(Window window)
 static void Check(bool passed, [CallerArgumentExpression(nameof(passed))] string? expression = null)
 {
     if (!passed)
+    {
         throw new InvalidOperationException($"Failed check: {expression}");
+    }
 }
 
 static void Throws<T>(Action action) where T : Exception

@@ -73,6 +73,8 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 11.0.x
+      - name: Check C# braces
+        run: dotnet run --file tools/CheckBraces.cs -c Release
       - if: inputs.custom
         uses: actions/download-artifact@v4
         with:

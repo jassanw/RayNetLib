@@ -20,8 +20,16 @@ public static partial class Collision
             {
                 var inside = Vector128.GreaterThanOrEqual(pair, min) & Vector128.LessThan(pair, max);
                 uint mask = inside.ExtractMostSignificantBits();
-                if ((mask & 3) == 3) return i;
-                if ((mask & 12) == 12) return i + 1;
+                if ((mask & 3) == 3)
+                {
+                    return i;
+                }
+
+                if ((mask & 12) == 12)
+                {
+                    return i + 1;
+                }
+
                 i += 2;
             }
         }
@@ -29,7 +37,9 @@ public static partial class Collision
         {
             var p = points[i];
             if (p.X >= rectangle.X && p.X < right && p.Y >= rectangle.Y && p.Y < bottom)
+            {
                 return i;
+            }
         }
         return -1;
     }

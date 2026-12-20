@@ -40,7 +40,9 @@ var scratch = Directory.CreateTempSubdirectory("RayNetLib-inputs-");
 try
 {
     foreach (var file in Directory.GetFiles(directory))
+    {
         File.Copy(file, Path.Join(scratch.FullName, Path.GetFileName(file)));
+    }
 
     Metadata.Load(scratch.FullName);
     foreach (var file in new[] { "raylib.h", "raylib_api.json" })
@@ -75,5 +77,7 @@ static void Reject(string diagnostic, Action action)
 static void Require(bool condition, string message)
 {
     if (!condition)
+    {
         throw new InvalidOperationException(message);
+    }
 }

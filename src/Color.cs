@@ -47,19 +47,31 @@ public readonly record struct Color(byte R, byte G, byte B, byte A = 255)
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
         if (format is < PixelFormat.Grayscale or > PixelFormat.Astc8x8Rgba)
+        {
             throw new ArgumentOutOfRangeException(nameof(format));
+        }
+
         long pixels = (long)width * height;
         if (format <= PixelFormat.R16G16B16A16)
+        {
             return checked((int)(pixels * NativeMethods.GetPixelDataSize(1, 1, (int)format)));
+        }
+
         if (pixels > int.MaxValue)
+        {
             throw new OverflowException();
+        }
+
         return NativeMethods.GetPixelDataSize(width, height, (int)format);
     }
 
     public static unsafe Color ReadPixel(ReadOnlySpan<byte> source, PixelFormat format)
     {
         if (format is < PixelFormat.Grayscale or > PixelFormat.R16G16B16A16)
+        {
             throw new ArgumentOutOfRangeException(nameof(format));
+        }
+
         int size = PixelDataSize(1, 1, format);
         Vector4 pixel = default;
         source[..size].CopyTo(new Span<byte>(&pixel, sizeof(Vector4)));
@@ -69,7 +81,10 @@ public readonly record struct Color(byte R, byte G, byte B, byte A = 255)
     public unsafe void WritePixel(Span<byte> destination, PixelFormat format)
     {
         if (format is < PixelFormat.Grayscale or > PixelFormat.R8G8B8A8)
+        {
             throw new ArgumentOutOfRangeException(nameof(format));
+        }
+
         int size = PixelDataSize(1, 1, format);
         Vector4 pixel = default;
         NativeMethods.SetPixelColor(&pixel, this, (int)format);

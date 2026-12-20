@@ -23,7 +23,11 @@ public sealed unsafe class Texture : IDisposable
     {
         if (!NativeMethods.IsTextureValid(texture))
         {
-            if (target is null && texture.id != 0) NativeMethods.UnloadTexture(texture);
+            if (target is null && texture.id != 0)
+            {
+                NativeMethods.UnloadTexture(texture);
+            }
+
             throw new InvalidDataException("raylib could not create the texture.");
         }
 
@@ -31,7 +35,10 @@ public sealed unsafe class Texture : IDisposable
         _window = window;
         _target = target;
         IsCubemap = cubemap;
-        if (target is null) window.Track(this);
+        if (target is null)
+        {
+            window.Track(this);
+        }
     }
 
     internal Window Owner
@@ -40,7 +47,11 @@ public sealed unsafe class Texture : IDisposable
         {
             ObjectDisposedException.ThrowIf(_texture.id == 0, this);
             _window.EnsureOpen();
-            if (_target != null) _window.EnsureIdle(_target);
+            if (_target != null)
+            {
+                _window.EnsureIdle(_target);
+            }
+
             return _window;
         }
     }
@@ -58,7 +69,11 @@ public sealed unsafe class Texture : IDisposable
     {
         get
         {
-            if (IsCubemap) throw new InvalidOperationException("A 2D texture is required.");
+            if (IsCubemap)
+            {
+                throw new InvalidOperationException("A 2D texture is required.");
+            }
+
             return Native;
         }
     }
@@ -79,7 +94,11 @@ public sealed unsafe class Texture : IDisposable
 
     public void Update(Rect region, ReadOnlySpan<Color> pixels)
     {
-        if (Format != PixelFormat.R8G8B8A8) throw new InvalidOperationException("An RGBA8 texture is required.");
+        if (Format != PixelFormat.R8G8B8A8)
+        {
+            throw new InvalidOperationException("An RGBA8 texture is required.");
+        }
+
         UpdateBytes(region, MemoryMarshal.AsBytes(pixels));
     }
 
@@ -88,14 +107,19 @@ public sealed unsafe class Texture : IDisposable
     {
         var texture = Surface;
         if (texture.format != (int)PixelFormat.R8G8B8A8)
+        {
             throw new InvalidOperationException("An RGBA8 texture is required.");
+        }
+
         Image.ValidateRegion(region, texture.width, texture.height);
         int width = (int)region.Width;
         int height = (int)region.Height;
         Image.ValidateSize(width, height);
         ArgumentOutOfRangeException.ThrowIfLessThan(sourceStride, width);
         if ((height - 1L) * sourceStride + width > pixels.Length)
+        {
             throw new ArgumentException("Source does not include the last row.", nameof(pixels));
+        }
 
         int count = width * height;
         if (sourceStride == width || height == 1)
@@ -109,12 +133,18 @@ public sealed unsafe class Texture : IDisposable
         try
         {
             for (int y = 0; y < height; y++)
+            {
                 pixels.Slice(y * sourceStride, width).CopyTo(packed[(y * width)..]);
+            }
+
             Update(region, packed[..count]);
         }
         finally
         {
-            if (rented != null) ArrayPool<Color>.Shared.Return(rented);
+            if (rented != null)
+            {
+                ArrayPool<Color>.Shared.Return(rented);
+            }
         }
     }
 
@@ -128,11 +158,20 @@ public sealed unsafe class Texture : IDisposable
         Image.ValidateSize(width, height);
         int length = NativeMethods.GetPixelDataSize(width, height, texture.format);
         if (length <= 0 || pixels.Length != length)
+        {
             throw new ArgumentException("The data must match the dimensions and format.", nameof(pixels));
+        }
+
         fixed (byte* data = pixels)
         {
-            if (width == Width && height == Height) NativeMethods.UpdateTexture(texture, data);
-            else NativeMethods.UpdateTextureRec(texture, region.Native, data);
+            if (width == Width && height == Height)
+            {
+                NativeMethods.UpdateTexture(texture, data);
+            }
+            else
+            {
+                NativeMethods.UpdateTextureRec(texture, region.Native, data);
+            }
         }
     }
 
@@ -142,12 +181,19 @@ public sealed unsafe class Texture : IDisposable
     public void GenerateMipmaps()
     {
         _ = Surface;
-        fixed (N.Texture* texture = &_texture) NativeMethods.GenTextureMipmaps(texture);
+        fixed (N.Texture* texture = &_texture)
+        {
+            NativeMethods.GenTextureMipmaps(texture);
+        }
     }
 
     public void Dispose()
     {
-        if (_texture.id == 0 || _target != null) return;
+        if (_texture.id == 0 || _target != null)
+        {
+            return;
+        }
+
         _window.ReleaseTexture(this);
         NativeMethods.UnloadTexture(_texture);
         _texture = default;
@@ -169,13 +215,20 @@ public sealed class RenderTarget : IDisposable
         try
         {
             if (!NativeMethods.IsRenderTextureValid(_target))
+            {
                 throw new InvalidOperationException("Could not create the render target.");
+            }
+
             Texture = new Texture(window, _target.texture, this);
             window.Track(this);
         }
         catch
         {
-            if (_target.id != 0) NativeMethods.UnloadRenderTexture(_target);
+            if (_target.id != 0)
+            {
+                NativeMethods.UnloadRenderTexture(_target);
+            }
+
             throw;
         }
     }
@@ -194,7 +247,11 @@ public sealed class RenderTarget : IDisposable
 
     public void Dispose()
     {
-        if (_target.id == 0) return;
+        if (_target.id == 0)
+        {
+            return;
+        }
+
         _window.EnsureIdle(this);
         _window.ReleaseTexture(Texture);
         NativeMethods.UnloadRenderTexture(_target);
@@ -214,19 +271,27 @@ public sealed partial class Window
     {
         EnsureIdle(resource);
         if (_frameActive)
+        {
             throw new InvalidOperationException("End the frame before releasing GPU resources used by batched draws.");
+        }
     }
 
     internal void ReleaseTexture(Texture texture)
     {
         EnsureGpuRelease(texture);
-        if (_shapes == texture) ResetShapesTexture();
+        if (_shapes == texture)
+        {
+            ResetShapesTexture();
+        }
     }
 
     public unsafe Texture LoadTexture(string path)
     {
         EnsureOpen();
-        fixed (byte* file = Utf8.Encode(path)) return new(this, NativeMethods.LoadTexture(file));
+        fixed (byte* file = Utf8.Encode(path))
+        {
+            return new(this, NativeMethods.LoadTexture(file));
+        }
     }
 
     public Texture Upload(Image image)
@@ -249,7 +314,11 @@ public sealed partial class Window
             CubemapLayout.AutoDetect => h == 6L * w || w == 6L * h || 4L * w == 3L * h || 3L * w == 4L * h,
             _ => false
         };
-        if (!valid) throw new ArgumentException("The image must contain six square faces.", nameof(image));
+        if (!valid)
+        {
+            throw new ArgumentException("The image must contain six square faces.", nameof(image));
+        }
+
         return new(this, NativeMethods.LoadTextureCubemap(image.Native, (int)layout), cubemap: true);
     }
 
@@ -295,7 +364,11 @@ public sealed partial class Window
     public void ResetShapesTexture()
     {
         EnsureOpen();
-        if (_shapes == null) return;
+        if (_shapes == null)
+        {
+            return;
+        }
+
         NativeMethods.SetShapesTexture(_defaultShape, _defaultShapeArea);
         _shapes = null;
     }
@@ -307,7 +380,10 @@ public readonly ref partial struct Frame
     {
         var native = target.Native;
         if (Owner.ShapesTexture == target.Texture)
+        {
             throw new InvalidOperationException("Cannot draw into the active shapes texture.");
+        }
+
         var scope = Enter(DrawMode.Texture, target);
         NativeMethods.BeginTextureMode(native);
         return scope;

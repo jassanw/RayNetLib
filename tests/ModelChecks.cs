@@ -19,10 +19,15 @@ public static class ModelChecks
         foreach (var mesh in new[] { polygon, plane, sphere, half, cylinder, cone, torus, knot, terrain, cubes })
         {
             if (mesh.TriangleCount <= 0 || !(mesh.Bounds.Max.X > mesh.Bounds.Min.X))
+            {
                 throw new Exception("Invalid generated geometry.");
+            }
         }
         var hit = plane.Intersect(new Ray(Vector3.UnitY, -Vector3.UnitY), Matrix4x4.Identity);
-        if (!hit.Hit || !(MathF.Abs(hit.Distance - 1) < 0.001f)) throw new Exception("Mesh picking failed.");
+        if (!hit.Hit || !(MathF.Abs(hit.Distance - 1) < 0.001f))
+        {
+            throw new Exception("Mesh picking failed.");
+        }
 
         var dir = Directory.CreateTempSubdirectory("RayNetLib-mesh-");
         try
@@ -35,15 +40,28 @@ public static class ModelChecks
             plane.Export(obj);
             plane.Export(code, asCode: true);
             if (!File.ReadLines(obj).Any(line => line.StartsWith("v ", StringComparison.Ordinal)) ||
-                new FileInfo(code).Length == 0) throw new Exception("Empty mesh export.");
+                new FileInfo(code).Length == 0)
+            {
+                throw new Exception("Empty mesh export.");
+            }
+
             var mtl = Path.Join(dir.FullName, "surface.mtl");
             File.WriteAllText(mtl, "newmtl test\nKd 1 0 0\n");
             var materials = window.LoadMaterials(mtl);
             try
             {
-                if (materials.Length != 1) throw new Exception("Material count mismatch.");
+                if (materials.Length != 1)
+                {
+                    throw new Exception("Material count mismatch.");
+                }
             }
-            finally { foreach (var material in materials) material.Dispose(); }
+            finally
+            {
+                foreach (var material in materials)
+                {
+                    material.Dispose();
+                }
+            }
         }
         finally { dir.Delete(recursive: true); }
     }
@@ -53,7 +71,10 @@ public static class ModelChecks
         CheckGenerators(window);
         using var mesh = window.CreateCube(new(2, 4, 6));
         if (mesh.Bounds.Min != new Vector3(-1, -2, -3) || mesh.Bounds.Max != new Vector3(1, 2, 3))
+        {
             throw new Exception("Wrong cube bounds.");
+        }
+
         using var model = mesh.ToModel();
         mesh.Dispose();
         try
@@ -63,7 +84,11 @@ public static class ModelChecks
         }
         catch (ObjectDisposedException) { }
         model.SetMaterial(0, 0);
-        if (model.MeshCount != 1 || model.MaterialCount != 1) throw new Exception("Wrong model data.");
+        if (model.MeshCount != 1 || model.MaterialCount != 1)
+        {
+            throw new Exception("Wrong model data.");
+        }
+
         try
         {
             model.SetMaterial(1, 0);
@@ -72,13 +97,21 @@ public static class ModelChecks
         catch (ArgumentOutOfRangeException) { }
         var transform = Matrix4x4.CreateScale(2, 3, 5) * Matrix4x4.CreateTranslation(1, 4, -2);
         model.Transform = transform;
-        if (model.Transform != transform) throw new Exception("Matrix round-trip failed.");
+        if (model.Transform != transform)
+        {
+            throw new Exception("Matrix round-trip failed.");
+        }
+
         model.Transform = Matrix4x4.Identity;
 
         using var triangle = window.UploadTriangles([Vector3.Zero, Vector3.UnitX, Vector3.UnitY],
             [Vector2.Zero, Vector2.UnitX, Vector2.UnitY], [Vector3.UnitZ, Vector3.UnitZ, Vector3.UnitZ], dynamic: true);
         triangle.UpdatePositions([new(2, 0, 0)], 1);
-        if (triangle.Bounds.Max.X != 2) throw new Exception("Mesh positions unchanged.");
+        if (triangle.Bounds.Max.X != 2)
+        {
+            throw new Exception("Mesh positions unchanged.");
+        }
+
         try
         {
             triangle.UpdatePositions([Vector3.One], 3);

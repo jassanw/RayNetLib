@@ -31,14 +31,22 @@ else
 
 void Measure(Func<int, long> operation, long expected)
 {
-    if (operation(count / 8) != expected / 8) throw new Exception("Warmup checksum mismatch.");
+    if (operation(count / 8) != expected / 8)
+    {
+        throw new Exception("Warmup checksum mismatch.");
+    }
+
     _ = Stopwatch.GetTimestamp();
     long before = GC.GetAllocatedBytesForCurrentThread();
     long start = Stopwatch.GetTimestamp();
     long checksum = operation(count);
     long elapsed = Stopwatch.GetTimestamp() - start;
     long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-    if (checksum != expected) throw new Exception("Timed checksum mismatch.");
+    if (checksum != expected)
+    {
+        throw new Exception("Timed checksum mismatch.");
+    }
+
     double ns = elapsed * 1e9 / Stopwatch.Frequency / count;
     Console.WriteLine(FormattableString.Invariant(
         $"{trial},{Environment.Version},{operation.Method.Name},{count},{checksum},{bytes},{ns:F4}"));
@@ -52,7 +60,13 @@ internal static partial class Interop
         ReadOnlySpan<Vector2> polygon = stackalloc Vector2[] { new(0, 0), new(8, 0), new(8, 8), new(0, 8) };
         int hits = 0;
         for (int i = 0; i < iterations; i++)
-            if (Collision.ContainsPoint(polygon, new((i & 1) == 0 ? 4 : 12, 4))) hits++;
+        {
+            if (Collision.ContainsPoint(polygon, new((i & 1) == 0 ? 4 : 12, 4)))
+            {
+                hits++;
+            }
+        }
+
         return hits;
     }
 
@@ -60,7 +74,11 @@ internal static partial class Interop
     public static long Regular(int iterations)
     {
         long sum = 0;
-        for (int i = 0; i < iterations; i++) sum += ColorToInt(new(1, 2, 3, (byte)i));
+        for (int i = 0; i < iterations; i++)
+        {
+            sum += ColorToInt(new(1, 2, 3, (byte)i));
+        }
+
         return sum;
     }
 
@@ -68,7 +86,11 @@ internal static partial class Interop
     public static long Suppressed(int iterations)
     {
         long sum = 0;
-        for (int i = 0; i < iterations; i++) sum += ColorToIntSuppressed(new(1, 2, 3, (byte)i));
+        for (int i = 0; i < iterations; i++)
+        {
+            sum += ColorToIntSuppressed(new(1, 2, 3, (byte)i));
+        }
+
         return sum;
     }
 

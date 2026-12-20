@@ -39,10 +39,20 @@ public sealed unsafe class Mesh : IDisposable
         var mesh = Native;
         ArgumentOutOfRangeException.ThrowIfNegative(firstVertex);
         if (firstVertex > mesh.vertexCount - vertices.Length)
+        {
             throw new ArgumentOutOfRangeException(nameof(vertices));
-        if (vertices.IsEmpty) return;
+        }
+
+        if (vertices.IsEmpty)
+        {
+            return;
+        }
+
         fixed (Vector3* data = vertices)
+        {
             NativeMethods.UpdateMeshBuffer(mesh, 0, data, checked(vertices.Length * sizeof(Vector3)), checked(firstVertex * sizeof(Vector3)));
+        }
+
         vertices.CopyTo(new Span<Vector3>(mesh.vertices, mesh.vertexCount).Slice(firstVertex));
     }
 
@@ -50,9 +60,14 @@ public sealed unsafe class Mesh : IDisposable
     {
         var mesh = Native;
         if (mesh.normals == null || mesh.texcoords == null)
+        {
             throw new InvalidOperationException("Tangents require normals and texture coordinates.");
+        }
+
         fixed (N.Mesh* current = &_mesh)
+        {
             NativeMethods.GenMeshTangents(current);
+        }
     }
 
     public RayHit Intersect(Ray ray, Matrix4x4 transform) =>
@@ -65,27 +80,40 @@ public sealed unsafe class Mesh : IDisposable
         {
             // raylib writes decimal literals to a fixed 64 MiB C source buffer.
             if (mesh.vertexCount * 720L + mesh.triangleCount * 24L + 8192 > 64 * 1024 * 1024)
+            {
                 throw new InvalidOperationException("Mesh exceeds the safe native C source export size.");
+            }
         }
         else
         {
             // The OBJ exporter always reads UVs and normals and estimates a fixed width per number.
             if (mesh.texcoords == null || mesh.normals == null ||
                 (long)mesh.vertexCount * 110 + (long)mesh.triangleCount * 105 + 1000 > int.MaxValue)
+            {
                 throw new InvalidOperationException("OBJ export requires UVs, normals and a representable output size.");
+            }
+
             CheckRange(mesh.vertices, mesh.vertexCount * 3, 999);
             CheckRange(mesh.texcoords, mesh.vertexCount * 2, 9);
             CheckRange(mesh.normals, mesh.vertexCount * 3, 9);
         }
         fixed (byte* name = Utf8.Encode(path))
+        {
             if (!(asCode ? NativeMethods.ExportMeshAsCode(mesh, name) : NativeMethods.ExportMesh(mesh, name)))
+            {
                 throw new IOException("Mesh export failed.");
+            }
+        }
 
         static void CheckRange(float* values, int count, float limit)
         {
             for (int i = 0; i < count; i++)
+            {
                 if (!(MathF.Abs(values[i]) <= limit))
+                {
                     throw new InvalidOperationException("Value exceeds the native OBJ exporter's field width.");
+                }
+            }
         }
     }
 
@@ -99,7 +127,11 @@ public sealed unsafe class Mesh : IDisposable
 
     public void Dispose()
     {
-        if (_mesh.vertices == null) return;
+        if (_mesh.vertices == null)
+        {
+            return;
+        }
+
         Owner.EnsureGpuRelease(this);
         NativeMethods.UnloadMesh(_mesh);
         _mesh = default;
@@ -111,13 +143,21 @@ public sealed partial class Window
 {
     private static float Positive(float value)
     {
-        if (!float.IsFinite(value) || value <= 0) throw new ArgumentOutOfRangeException(nameof(value));
+        if (!float.IsFinite(value) || value <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(value));
+        }
+
         return value;
     }
 
     private static int Segments(int value, int minimum = 3)
     {
-        if (value < minimum || value > 4096) throw new ArgumentOutOfRangeException(nameof(value));
+        if (value < minimum || value > 4096)
+        {
+            throw new ArgumentOutOfRangeException(nameof(value));
+        }
+
         return value;
     }
 
@@ -126,7 +166,9 @@ public sealed partial class Window
         Segments(rows, min);
         Segments(columns, min);
         if ((rows + 1) * (columns + 1) > 65536)
+        {
             throw new ArgumentOutOfRangeException(nameof(rows), "Mesh exceeds the 16-bit index range.");
+        }
     }
 
     public Mesh CreateCube(Vector3 size)
@@ -187,7 +229,10 @@ public sealed partial class Window
         EnsureOpen();
         var source = image.Native;
         if (source.width < 2 || source.height < 2 || (long)source.width * source.height > int.MaxValue / 72)
+        {
             throw new ArgumentOutOfRangeException(nameof(image));
+        }
+
         return new(this, NativeMethods.GenMeshHeightmap(source, size));
     }
 
@@ -196,7 +241,10 @@ public sealed partial class Window
         EnsureOpen();
         var source = image.Native;
         if ((long)source.width * source.height > int.MaxValue / 432)
+        {
             throw new ArgumentOutOfRangeException(nameof(image));
+        }
+
         return new(this, NativeMethods.GenMeshCubicmap(source, cubeSize));
     }
 
@@ -207,7 +255,10 @@ public sealed partial class Window
         if (positions.IsEmpty || positions.Length % 3 != 0 ||
             (!textureCoordinates.IsEmpty && textureCoordinates.Length != positions.Length) ||
             (!normals.IsEmpty && normals.Length != positions.Length))
+        {
             throw new ArgumentException("Supply complete triangles and one entry per vertex for each optional attribute.");
+        }
+
         N.Mesh mesh = new() { vertexCount = positions.Length, triangleCount = positions.Length / 3 };
         try
         {
@@ -225,9 +276,17 @@ public sealed partial class Window
 
         static T* Copy<T>(ReadOnlySpan<T> data) where T : unmanaged
         {
-            if (data.IsEmpty) return null;
+            if (data.IsEmpty)
+            {
+                return null;
+            }
+
             var buffer = (T*)NativeMethods.MemAlloc((uint)checked(data.Length * sizeof(T)));
-            if (buffer == null) throw new OutOfMemoryException();
+            if (buffer == null)
+            {
+                throw new OutOfMemoryException();
+            }
+
             data.CopyTo(new Span<T>(buffer, data.Length));
             return buffer;
         }

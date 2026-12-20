@@ -11,16 +11,28 @@ public readonly ref partial struct Frame
     public void DrawModel(Model model, Vector3 position, float scale, Color tint, bool wireframe = false)
     {
         EnsureScene();
-        if (wireframe) NativeMethods.DrawModelWires(model.Native, position, scale, tint);
-        else NativeMethods.DrawModel(model.Native, position, scale, tint);
+        if (wireframe)
+        {
+            NativeMethods.DrawModelWires(model.Native, position, scale, tint);
+        }
+        else
+        {
+            NativeMethods.DrawModel(model.Native, position, scale, tint);
+        }
     }
 
     public void DrawModel(Model model, Vector3 position, Vector3 axis, float angle, Vector3 scale,
         Color tint, bool wireframe = false)
     {
         EnsureScene();
-        if (wireframe) NativeMethods.DrawModelWiresEx(model.Native, position, axis, angle, scale, tint);
-        else NativeMethods.DrawModelEx(model.Native, position, axis, angle, scale, tint);
+        if (wireframe)
+        {
+            NativeMethods.DrawModelWiresEx(model.Native, position, axis, angle, scale, tint);
+        }
+        else
+        {
+            NativeMethods.DrawModelEx(model.Native, position, axis, angle, scale, tint);
+        }
     }
 
     public void DrawBounds(BoundingBox bounds, Color color)
@@ -57,9 +69,11 @@ public readonly ref partial struct Frame
     internal static void ConvertInstances(ReadOnlySpan<Matrix4x4> transforms, Span<N.Matrix> matrices)
     {
         for (int i = 0; i < transforms.Length; i++)
+        {
             matrices[i] = Vector128.IsHardwareAccelerated
                 ? Unsafe.BitCast<Matrix4x4, N.Matrix>(Matrix4x4.Transpose(transforms[i]))
                 : NativeConvert.Matrix(transforms[i]);
+        }
     }
 
     public unsafe void DrawInstances(Mesh mesh, Material material, ReadOnlySpan<Matrix4x4> transforms)
@@ -67,9 +81,16 @@ public readonly ref partial struct Frame
         EnsureScene();
         var source = mesh.Native;
         var surface = material.Native;
-        if (transforms.IsEmpty) return;
+        if (transforms.IsEmpty)
+        {
+            return;
+        }
+
         if (surface.shader.locs[(int)N.ShaderLocationIndex.SHADER_LOC_VERTEX_INSTANCETRANSFORM] < 0)
+        {
             throw new InvalidOperationException("The shader must declare an instanceTransform matrix attribute.");
+        }
+
         ArgumentOutOfRangeException.ThrowIfGreaterThan(transforms.Length, int.MaxValue / sizeof(N.Matrix));
         N.Matrix[]? rented = null;
         Span<N.Matrix> matrices = transforms.Length <= 32 ? stackalloc N.Matrix[transforms.Length] :
@@ -78,11 +99,16 @@ public readonly ref partial struct Frame
         {
             ConvertInstances(transforms, matrices);
             fixed (N.Matrix* data = matrices)
+            {
                 NativeMethods.DrawMeshInstanced(source, surface, data, transforms.Length);
+            }
         }
         finally
         {
-            if (rented != null) ArrayPool<N.Matrix>.Shared.Return(rented);
+            if (rented != null)
+            {
+                ArrayPool<N.Matrix>.Shared.Return(rented);
+            }
         }
     }
 }

@@ -73,11 +73,17 @@ public static class DrawingChecks
         void Draw(Action<Frame> draw, [CallerArgumentExpression(nameof(draw))] string? operation = null)
         {
             using (var frame = window.BeginFrame(Color.Black))
-            using (frame.BeginTarget(target))
             {
-                frame.Clear(Color.Black);
-                using (frame.BeginBlend(BlendMode.Additive)) draw(frame);
+                using (frame.BeginTarget(target))
+                {
+                    frame.Clear(Color.Black);
+                    using (frame.BeginBlend(BlendMode.Additive))
+                    {
+                        draw(frame);
+                    }
+                }
             }
+
             CheckPixels(target, operation);
         }
 
@@ -132,11 +138,17 @@ public static class DrawingChecks
         {
             using var scene = window.CreateRenderTarget(64, 64);
             using (var frame = window.BeginFrame(Color.Black))
-            using (frame.BeginTarget(scene))
             {
-                frame.Clear(Color.Black);
-                using (frame.Begin3D(camera)) draw(frame);
+                using (frame.BeginTarget(scene))
+                {
+                    frame.Clear(Color.Black);
+                    using (frame.Begin3D(camera))
+                    {
+                        draw(frame);
+                    }
+                }
             }
+
             CheckPixels(scene, operation);
         }
         var left = -Vector3.UnitX;
@@ -172,11 +184,16 @@ public static class DrawingChecks
         Span<Color> pixels = stackalloc Color[64 * 64];
         image.CopyColorsTo(pixels);
         if (!pixels.ContainsAnyExcept(Color.Black))
+        {
             throw new InvalidOperationException($"No visible pixels for {operation}");
+        }
     }
 
     private static void Check(bool ok, [CallerArgumentExpression(nameof(ok))] string? condition = null)
     {
-        if (!ok) throw new InvalidOperationException($"Drawing check failed: {condition}");
+        if (!ok)
+        {
+            throw new InvalidOperationException($"Drawing check failed: {condition}");
+        }
     }
 }

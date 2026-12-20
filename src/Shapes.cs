@@ -64,11 +64,16 @@ public readonly ref partial struct Frame
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(dashSize);
         ArgumentOutOfRangeException.ThrowIfNegative(spaceSize);
         if ((long)dashSize + spaceSize > int.MaxValue)
+        {
             throw new ArgumentOutOfRangeException(nameof(spaceSize));
+        }
         // Raylib advances the dash and space with separate float additions. Both can round to zero progress.
         float length = Vector2.Distance(start, end);
         if (!float.IsFinite(length) || float.BitIncrement(length) - length >= 2f * Math.Max(dashSize, spaceSize))
+        {
             throw new ArgumentOutOfRangeException(nameof(end), "Line too long for the dash spacing.");
+        }
+
         NativeMethods.DrawLineDashed(start, end, dashSize, spaceSize, color);
     }
 
@@ -236,18 +241,28 @@ public readonly ref partial struct Frame
     {
         EnsureActive();
         if (points.Length < 3)
+        {
             return;
+        }
+
         fixed (Vector2* buffer = points)
+        {
             NativeMethods.DrawTriangleFan(buffer, points.Length, color);
+        }
     }
 
     public unsafe void DrawTriangleStrip(ReadOnlySpan<Vector2> points, Color color)
     {
         EnsureActive();
         if (points.Length < 3)
+        {
             return;
+        }
+
         fixed (Vector2* buffer = points)
+        {
             NativeMethods.DrawTriangleStrip(buffer, points.Length, color);
+        }
     }
 
     public void DrawPolygon(Vector2 center, int sides, float radius, float rotation, Color color)
@@ -272,49 +287,80 @@ public readonly ref partial struct Frame
     {
         EnsureActive();
         if (points.Length < 2)
+        {
             return;
+        }
+
         fixed (Vector2* buffer = points)
+        {
             NativeMethods.DrawSplineLinear(buffer, points.Length, thickness, color);
+        }
     }
 
     public unsafe void DrawSplineBasis(ReadOnlySpan<Vector2> points, float thickness, Color color)
     {
         EnsureActive();
         if (points.Length < 4)
+        {
             return;
+        }
+
         fixed (Vector2* buffer = points)
+        {
             NativeMethods.DrawSplineBasis(buffer, points.Length, thickness, color);
+        }
     }
 
     public unsafe void DrawSplineCatmullRom(ReadOnlySpan<Vector2> points, float thickness, Color color)
     {
         EnsureActive();
         if (points.Length < 4)
+        {
             return;
+        }
+
         fixed (Vector2* buffer = points)
+        {
             NativeMethods.DrawSplineCatmullRom(buffer, points.Length, thickness, color);
+        }
     }
 
     public unsafe void DrawSplineBezierQuadratic(ReadOnlySpan<Vector2> points, float thickness, Color color)
     {
         EnsureActive();
         if (points.Length < 3)
+        {
             return;
+        }
+
         if ((points.Length - 1) % 2 != 0)
+        {
             throw new ArgumentException("Incomplete Bezier segment.", nameof(points));
+        }
+
         fixed (Vector2* buffer = points)
+        {
             NativeMethods.DrawSplineBezierQuadratic(buffer, points.Length, thickness, color);
+        }
     }
 
     public unsafe void DrawSplineBezierCubic(ReadOnlySpan<Vector2> points, float thickness, Color color)
     {
         EnsureActive();
         if (points.Length < 4)
+        {
             return;
+        }
+
         if ((points.Length - 1) % 3 != 0)
+        {
             throw new ArgumentException("Incomplete Bezier segment.", nameof(points));
+        }
+
         fixed (Vector2* buffer = points)
+        {
             NativeMethods.DrawSplineBezierCubic(buffer, points.Length, thickness, color);
+        }
     }
 
     public void DrawSegmentLinear(Vector2 p1, Vector2 p2, float thickness, Color color)

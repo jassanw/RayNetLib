@@ -82,7 +82,11 @@ public static class GraphicsChecks
         var magenta = new Color(255, 0, 255);
         using var empty = Image.Solid(515, 3, magenta);
         Throws<ArgumentException>(() => window.LoadFont(empty, magenta, new Rune('A')));
-        for (int x = 1; x < 515; x += 2) empty[x, 1] = Color.White;
+        for (int x = 1; x < 515; x += 2)
+        {
+            empty[x, 1] = Color.White;
+        }
+
         Throws<ArgumentException>(() => window.LoadFont(empty, magenta, new Rune('A')));
 
         var invalidAtlas = Path.Join(Path.GetTempPath(), $"invalid-{Guid.NewGuid():N}.png");
@@ -157,12 +161,17 @@ public static class GraphicsChecks
         shader.Set(intensity, 1f);
         shader.Set(shader.Uniform("transform"), Matrix4x4.Identity);
         using (var frame = window.BeginFrame(Color.Black))
-        using (frame.BeginTarget(target))
-        using (frame.BeginShader(shader))
         {
-            shader.Set(shader.Uniform("texture0"), texture);
-            frame.DrawTexture(texture, Vector2.Zero, Color.White);
+            using (frame.BeginTarget(target))
+            {
+                using (frame.BeginShader(shader))
+                {
+                    shader.Set(shader.Uniform("texture0"), texture);
+                    frame.DrawTexture(texture, Vector2.Zero, Color.White);
+                }
+            }
         }
+
         using var result = target.Texture.Read();
         Check(result[4, 4] == new Color(0, 255, 0));
         Throws<InvalidDataException>(() => window.CompileShader(null, "invalid fragment shader"));
@@ -176,7 +185,10 @@ public static class GraphicsChecks
 
     private static void Check(bool ok, [CallerArgumentExpression(nameof(ok))] string? condition = null)
     {
-        if (!ok) throw new InvalidOperationException($"Graphics check failed: {condition}");
+        if (!ok)
+        {
+            throw new InvalidOperationException($"Graphics check failed: {condition}");
+        }
     }
 
     private static void Throws<T>(Action operation) where T : Exception

@@ -29,7 +29,10 @@ using (var frame = window.BeginFrame(Color.Black))
 
 using var pixels = target.Texture.Read();
 pixels.FlipVertical();
-if (!pixels.Save("checker.png")) throw new IOException("Could not save the render pass.");
+if (!pixels.Save("checker.png"))
+{
+	throw new IOException("Could not save the render pass.");
+}
 ```
 
 The target owns its texture. End the target scope before reading or sampling it. Dispose GPU resources on the [window thread](Desktop.md) between frames. Closing the window releases remaining resources.
@@ -66,10 +69,12 @@ using var shader = window.CompileShader(null, """
 	""");
 int red = shader.Uniform("red");
 using (var frame = window.BeginFrame(Color.Black))
-using (frame.BeginShader(shader))
 {
-	shader.Set(red, 0.8f);
-	frame.DrawTexture(tile, Vector2.Zero, Color.White);
+	using (frame.BeginShader(shader))
+	{
+		shader.Set(red, 0.8f);
+		frame.DrawTexture(tile, Vector2.Zero, Color.White);
+	}
 }
 ```
 

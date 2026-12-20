@@ -30,7 +30,9 @@ try
     {
         var bytes = System.Text.Encoding.UTF8.GetBytes(content.ReplaceLineEndings("\n"));
         if (File.Exists(path) && bytes.AsSpan().SequenceEqual(File.ReadAllBytes(path)))
+        {
             continue;
+        }
 
         if (args.Length != 0)
         {

@@ -24,11 +24,14 @@ public static class BatchChecks
         Color[] Render(Action<Frame> draw)
         {
             using (var frame = window.BeginFrame(Color.Black))
-            using (frame.BeginTarget(target))
             {
-                frame.Clear(Color.Black);
-                draw(frame);
+                using (frame.BeginTarget(target))
+                {
+                    frame.Clear(Color.Black);
+                    draw(frame);
+                }
             }
+
             using var image = target.Texture.Read();
             var result = new Color[320 * 180];
             image.CopyColorsTo(result);
@@ -56,7 +59,9 @@ public static class BatchChecks
         {
             using var clip = f.BeginScissor(36, 42, 62, 48);
             foreach (var s in sprites.AsSpan(1, 2))
+            {
                 f.DrawTexture(atlas, s.Source, s.Destination, s.Origin, s.Rotation, s.Tint);
+            }
         }, f =>
         {
             using var clip = f.BeginScissor(36, 42, 62, 48);
@@ -64,11 +69,17 @@ public static class BatchChecks
         });
         Compare(f =>
         {
-            foreach (var r in rects.AsSpan(1, 2)) f.DrawRectangle(r, ink);
+            foreach (var r in rects.AsSpan(1, 2))
+            {
+                f.DrawRectangle(r, ink);
+            }
         }, f => f.DrawRectangles(rects.AsSpan(1, 2), ink));
         Compare(f =>
         {
-            foreach (var p in pixels.AsSpan(1, 3)) f.DrawPixel(p, ink);
+            foreach (var p in pixels.AsSpan(1, 3))
+            {
+                f.DrawPixel(p, ink);
+            }
         }, f => f.DrawPixels(pixels.AsSpan(1, 3), ink));
         Compare(f => f.DrawText(label, 8, 8, 20, ink), f => f.DrawPreparedText(prepared, 8, 8, 20, ink));
         Compare(f => f.DrawText("Café 0042", 8, 8, 20, ink), f =>
@@ -103,6 +114,9 @@ public static class BatchChecks
 
     private static void Check(bool result, [CallerArgumentExpression(nameof(result))] string? expression = null)
     {
-        if (!result) throw new InvalidDataException(expression);
+        if (!result)
+        {
+            throw new InvalidDataException(expression);
+        }
     }
 }

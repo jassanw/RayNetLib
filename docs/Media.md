@@ -43,7 +43,10 @@ while (!window.ShouldClose)
 {
 	soundtrack.Update();
 	using var frame = window.BeginFrame(Color.Black);
-	if (window.IsKeyPressed(Key.Space)) alias.Play();
+	if (window.IsKeyPressed(Key.Space))
+	{
+		alias.Play();
+	}
 }
 ```
 

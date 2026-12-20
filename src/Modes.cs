@@ -30,7 +30,9 @@ public readonly ref partial struct Frame
     internal void EnsureScene()
     {
         if (!Owner.HasMode(DrawMode.Camera3D))
+        {
             throw new InvalidOperationException("Start a 3D camera scope first.");
+        }
     }
 }
 
@@ -54,15 +56,24 @@ public sealed partial class Window
     {
         EnsureOpen();
         for (int i = 0; i < _depth; i++)
+        {
             if (ReferenceEquals(resource, _modes[i].Resource))
+            {
                 throw new InvalidOperationException("End the drawing scope before releasing its resource.");
+            }
+        }
     }
 
     internal bool HasMode(DrawMode mode)
     {
         for (int i = 0; i < _depth; i++)
+        {
             if (_modes[i].Mode == mode)
+            {
                 return true;
+            }
+        }
+
         return false;
     }
 
@@ -71,7 +82,10 @@ public sealed partial class Window
         if (HasMode(mode) ||
             (mode is DrawMode.Camera2D or DrawMode.Camera3D && (HasMode(DrawMode.Camera2D) || HasMode(DrawMode.Camera3D))) ||
             (mode == DrawMode.Texture && _depth != 0))
+        {
             throw new InvalidOperationException("Conflicting drawing scopes. Start the render target before other modes.");
+        }
+
         ulong token = unchecked(++_modeToken);
         _modes[_depth] = (mode, token, resource);
         return new FrameScope(this, _depth++, token);
@@ -81,9 +95,15 @@ public sealed partial class Window
     {
         EnsureOwnerThread();
         if (index >= _depth || _modes[index].Token != token)
+        {
             return;
+        }
+
         if (index != _depth - 1)
+        {
             throw new InvalidOperationException("End drawing scopes in reverse order.");
+        }
+
         PopMode();
     }
 

@@ -11,7 +11,11 @@ internal ref struct TextBuffer
 
     public TextBuffer(ReadOnlySpan<char> text, Span<byte> scratch)
     {
-        if (text.Contains('\0')) throw new ArgumentException("Embedded NUL.", nameof(text));
+        if (text.Contains('\0'))
+        {
+            throw new ArgumentException("Embedded NUL.", nameof(text));
+        }
+
         var size = checked(Encoding.UTF8.GetByteCount(text) + 1);
         Bytes = size <= scratch.Length ? scratch : (_rental = ArrayPool<byte>.Shared.Rent(size));
         Bytes[size - 1] = 0;
@@ -21,7 +25,10 @@ internal ref struct TextBuffer
     public TextBuffer(ReadOnlySpan<byte> text, Span<byte> scratch)
     {
         if (text.Contains((byte)0) || !System.Text.Unicode.Utf8.IsValid(text))
+        {
             throw new ArgumentException("Expected UTF-8 without embedded NUL.", nameof(text));
+        }
+
         var size = checked(text.Length + 1);
         Bytes = size <= scratch.Length ? scratch : (_rental = ArrayPool<byte>.Shared.Rent(size));
         Bytes[size - 1] = 0;
@@ -30,7 +37,11 @@ internal ref struct TextBuffer
 
     public void Dispose()
     {
-        if (_rental != null) ArrayPool<byte>.Shared.Return(_rental);
+        if (_rental != null)
+        {
+            ArrayPool<byte>.Shared.Return(_rental);
+        }
+
         _rental = null;
     }
 }
@@ -40,18 +51,31 @@ public static unsafe class Text
     internal static void Validate(ReadOnlySpan<int> codepoints)
     {
         foreach (var c in codepoints)
-            if (c == 0 || !Rune.IsValid(c)) throw new ArgumentOutOfRangeException(nameof(codepoints));
+        {
+            if (c == 0 || !Rune.IsValid(c))
+            {
+                throw new ArgumentOutOfRangeException(nameof(codepoints));
+            }
+        }
     }
 
     public static int[] Codepoints(ReadOnlySpan<char> text)
     {
-        if (text.IsEmpty) return [];
+        if (text.IsEmpty)
+        {
+            return [];
+        }
+
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
         fixed (byte* bytes = buffer.Bytes)
         {
             int count;
             int* points = NativeMethods.LoadCodepoints(bytes, &count);
-            if (points == null) throw new InvalidOperationException("Could not load code points.");
+            if (points == null)
+            {
+                throw new InvalidOperationException("Could not load code points.");
+            }
+
             try { return new ReadOnlySpan<int>(points, count).ToArray(); }
             finally { NativeMethods.UnloadCodepoints(points); }
         }
@@ -59,12 +83,20 @@ public static unsafe class Text
 
     public static string FromCodepoints(ReadOnlySpan<int> codepoints)
     {
-        if (codepoints.IsEmpty) return "";
+        if (codepoints.IsEmpty)
+        {
+            return "";
+        }
+
         Validate(codepoints);
         fixed (int* points = codepoints)
         {
             var bytes = NativeMethods.LoadUTF8(points, codepoints.Length);
-            if (bytes == null) throw new InvalidOperationException("Could not encode code points.");
+            if (bytes == null)
+            {
+                throw new InvalidOperationException("Could not encode code points.");
+            }
+
             try { return Utf8.Decode(bytes); }
             finally { NativeMethods.UnloadUTF8(bytes); }
         }
@@ -73,20 +105,29 @@ public static unsafe class Text
     public static int CountCodepoints(ReadOnlySpan<char> text)
     {
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
-        fixed (byte* bytes = buffer.Bytes) return NativeMethods.GetCodepointCount(bytes);
+        fixed (byte* bytes = buffer.Bytes)
+        {
+            return NativeMethods.GetCodepointCount(bytes);
+        }
     }
 
     public static Rune ReadFirst(ReadOnlySpan<byte> utf8, out int bytesRead)
     {
         if (Rune.DecodeFromUtf8(utf8, out var rune, out bytesRead) != OperationStatus.Done)
+        {
             throw new ArgumentException("Expected a UTF-8 scalar.", nameof(utf8));
+        }
+
         return rune;
     }
 
     public static Rune ReadLast(ReadOnlySpan<byte> utf8, out int bytesRead)
     {
         if (Rune.DecodeLastFromUtf8(utf8, out var rune, out bytesRead) != OperationStatus.Done)
+        {
             throw new ArgumentException("Expected a UTF-8 scalar.", nameof(utf8));
+        }
+
         return rune;
     }
 
@@ -94,17 +135,29 @@ public static unsafe class Text
 
     public static string[] Lines(string text)
     {
-        if (text.Length == 0) return [];
+        if (text.Length == 0)
+        {
+            return [];
+        }
+
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
         fixed (byte* input = buffer.Bytes)
         {
             int count;
             byte** lines = NativeMethods.LoadTextLines(input, &count);
-            if (lines == null) throw new InvalidOperationException("Could not load text lines.");
+            if (lines == null)
+            {
+                throw new InvalidOperationException("Could not load text lines.");
+            }
+
             try
             {
                 var result = new string[count];
-                for (var i = 0; i < result.Length; i++) result[i] = Utf8.Decode(lines[i]);
+                for (var i = 0; i < result.Length; i++)
+                {
+                    result[i] = Utf8.Decode(lines[i]);
+                }
+
                 return result;
             }
             finally { NativeMethods.UnloadTextLines(lines, count); }
@@ -156,7 +209,11 @@ public static unsafe class Text
         ArgumentException.ThrowIfNullOrEmpty(begin);
         ArgumentException.ThrowIfNullOrEmpty(end);
         int start = text.IndexOf(begin, StringComparison.Ordinal);
-        if (start < 0) return (-1, -1);
+        if (start < 0)
+        {
+            return (-1, -1);
+        }
+
         start += begin.Length;
         return (start, text.IndexOf(end, start, StringComparison.Ordinal));
     }
@@ -181,7 +238,11 @@ public static unsafe class Text
         var result = new StringBuilder(text.Length);
         foreach (char c in text)
         {
-            if (result.Length != 0 && char.IsUpper(c)) result.Append('_');
+            if (result.Length != 0 && char.IsUpper(c))
+            {
+                result.Append('_');
+            }
+
             result.Append(char.ToLowerInvariant(c));
         }
         return result.ToString();
@@ -190,12 +251,18 @@ public static unsafe class Text
     public static int ToInteger(ReadOnlySpan<char> text)
     {
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
-        fixed (byte* bytes = buffer.Bytes) return NativeMethods.TextToInteger(bytes);
+        fixed (byte* bytes = buffer.Bytes)
+        {
+            return NativeMethods.TextToInteger(bytes);
+        }
     }
 
     public static float ToFloat(ReadOnlySpan<char> text)
     {
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
-        fixed (byte* bytes = buffer.Bytes) return NativeMethods.TextToFloat(bytes);
+        fixed (byte* bytes = buffer.Bytes)
+        {
+            return NativeMethods.TextToFloat(bytes);
+        }
     }
 }

@@ -21,7 +21,11 @@ Reset();
 Color Average(Span<Color> pixels)
 {
     int sum = 0;
-    foreach (var c in pixels[..^1]) sum += c.G;
+    foreach (var c in pixels[..^1])
+    {
+        sum += c.G;
+    }
+
     return new Color(0, (byte)(sum / (pixels.Length - 1)), 0);
 }
 
@@ -38,12 +42,18 @@ Compare("average", "copy", "scoped", 101,
     {
         image.CopyColorsTo(scratch);
         if (!scratch.AsSpan(..^1).SequenceEqual(original.AsSpan(..^1)) || scratch[^1] != expectedLast)
+        {
             throw new InvalidDataException("Mean color mismatch.");
+        }
+
         Reset();
     });
 
 RunBulk();
-if (args.Contains("--window")) Uploads();
+if (args.Contains("--window"))
+{
+    Uploads();
+}
 
 unsafe void RunBulk()
 {
@@ -51,17 +61,25 @@ unsafe void RunBulk()
     try
     {
         if (baseline.Data == null || baseline.Format != (int)PixelFormat.R8G8B8A8)
+        {
             throw new InvalidDataException("Missing native RGBA image.");
+        }
+
         Color tint = new(177, 239, 141, 202);
         var exhaustive = new Span<Color>(baseline.Data, original.Length);
         for (int i = 0; i < exhaustive.Length; i++)
+        {
             exhaustive[i] = new Color((byte)i, (byte)(255 - i), (byte)(i * 31), (byte)(i >> 8));
+        }
+
         image.EditRgba(p => new ReadOnlySpan<Color>(baseline.Data, p.Length).CopyTo(p));
         Native.ImageAlphaPremultiply(ref baseline);
         image.AlphaPremultiply();
         image.CopyColorsTo(scratch);
         if (!scratch.AsSpan().SequenceEqual(new ReadOnlySpan<Color>(baseline.Data, original.Length)))
+        {
             throw new InvalidDataException("Native premultiplication channel and alpha combinations differ.");
+        }
 
         void Test(string name, Action native, Action managed)
         {
@@ -73,21 +91,37 @@ unsafe void RunBulk()
             new ReadOnlySpan<Color>(baseline.Data, original.Length).CopyTo(reference);
             managed();
             image.CopyColorsTo(scratch);
-            if (!scratch.AsSpan().SequenceEqual(reference)) throw new InvalidDataException($"{name} first pass");
+            if (!scratch.AsSpan().SequenceEqual(reference))
+            {
+                throw new InvalidDataException($"{name} first pass");
+            }
+
             original.CopyTo(new Span<Color>(baseline.Data, original.Length));
             Reset();
             const int calls = 41;
-            for (int i = 0; i < calls; i++) native();
+            for (int i = 0; i < calls; i++)
+            {
+                native();
+            }
+
             new ReadOnlySpan<Color>(baseline.Data, original.Length).CopyTo(reference);
             original.CopyTo(new Span<Color>(baseline.Data, original.Length));
             Compare(name, "raylib", "managed", calls, native, managed, variant =>
             {
                 if (variant == "raylib")
+                {
                     new ReadOnlySpan<Color>(baseline.Data, original.Length).CopyTo(scratch);
+                }
                 else
+                {
                     image.CopyColorsTo(scratch);
+                }
+
                 if (!scratch.AsSpan().SequenceEqual(reference))
+                {
                     throw new InvalidDataException($"{name} mismatch");
+                }
+
                 original.CopyTo(new Span<Color>(baseline.Data, original.Length));
                 Reset();
             });
@@ -109,7 +143,10 @@ void Uploads()
     using var initial = Image.Solid(width, height, Color.Black);
     using var texture = window.Upload(initial);
     for (int row = 0; row < h; row++)
+    {
         original.AsSpan((row + y) * width + x, w).CopyTo(packed.AsSpan(row * w));
+    }
+
     var blank = new Color[w * h];
     texture.Update(original);
     texture.Update(area, blank);
@@ -135,7 +172,11 @@ void Uploads()
     {
         using var read = texture.Read();
         read.CopyColorsTo(scratch);
-        if (!scratch.AsSpan().SequenceEqual(original)) throw new InvalidDataException("GPU readback mismatch");
+        if (!scratch.AsSpan().SequenceEqual(original))
+        {
+            throw new InvalidDataException("GPU readback mismatch");
+        }
+
         texture.Update(area, blank);
     }
     Console.WriteLine($"upload_bytes,{original.Length * 4},{packed.Length * 4}");
@@ -155,12 +196,24 @@ static void Compare(string operation, string first, string second, int iteration
     {
         long before = GC.GetAllocatedBytesForCurrentThread();
         long start = Stopwatch.GetTimestamp();
-        for (int j = 0; j < iterations; j++) run();
+        for (int j = 0; j < iterations; j++)
+        {
+            run();
+        }
+
         long end = Stopwatch.GetTimestamp();
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         validate(name);
-        if (round == 0) return;
-        if (bytes != 0 || end <= start) throw new InvalidOperationException($"{name} allocated {bytes} bytes.");
+        if (round == 0)
+        {
+            return;
+        }
+
+        if (bytes != 0 || end <= start)
+        {
+            throw new InvalidOperationException($"{name} allocated {bytes} bytes.");
+        }
+
         double us = (end - start) * 1e6 / Stopwatch.Frequency / iterations;
         Console.WriteLine(FormattableString.Invariant($"edits,{operation},{round},{name},{iterations},{bytes},{us:F3}"));
     }

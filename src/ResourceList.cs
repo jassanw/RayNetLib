@@ -10,14 +10,20 @@ internal sealed class ResourceList
     {
         int last = _items.Count - 1;
         if (last >= 0 && ReferenceEquals(_items[last], resource))
+        {
             _items.RemoveAt(last);
+        }
         else
+        {
             _items.Remove(resource);
+        }
     }
 
     internal void DisposeAll()
     {
         while (_items.Count != 0)
+        {
             _items[^1].Dispose();
+        }
     }
 }

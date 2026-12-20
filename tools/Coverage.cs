@@ -21,23 +21,31 @@ internal static class Coverage
         foreach (var group in plan.Ranges)
         {
             if (index >= api.Functions.Length || api.Functions[index].Name != group.First)
+            {
                 throw new InvalidDataException($"Unexpected start of coverage range: {group.First}");
+            }
 
             while (true)
             {
                 if (index >= api.Functions.Length)
+                {
                     throw new InvalidDataException($"Missing end of coverage range: {group.Last}");
+                }
 
                 var name = api.Functions[index].Name;
                 plan.Usage.Remove(name, out var usage);
                 csv.AppendLine($"{name},{group.Section},{lines[index].Number},{group.WorkItem},{usage}");
                 index++;
                 if (name == group.Last)
+                {
                     break;
+                }
             }
         }
         if (index != api.Functions.Length || plan.Usage.Count != 0)
+        {
             throw new InvalidDataException("Coverage ranges or baseline uses do not match the pinned functions.");
+        }
 
         return csv.ToString();
     }

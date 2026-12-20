@@ -11,7 +11,11 @@ const string commit = "dbc56a87da87d973a9c5baa4e7438a9d20121d28";
 const string digest = "81B06CE7C19CF3B634B0271C23C361BA6AD8BF45FB8B036ABBFEB4260EC1E126";
 
 bool diagnostics = args is ["--diagnostics", ..];
-if (diagnostics) args = args[1..];
+if (diagnostics)
+{
+    args = args[1..];
+}
+
 if (args.Length is < 1 or > 2 || (diagnostics && args[0] != "win-x64"))
 {
     Console.Error.WriteLine("Usage: dotnet run --file tools/BuildNative.cs -- <rid> [raylib.tar.gz] or --diagnostics win-x64 [raylib.tar.gz]");
@@ -47,15 +51,26 @@ try
     using (var file = File.OpenRead(archive))
     {
         if (Convert.ToHexString(SHA256.HashData(file)) != digest)
+        {
             throw new InvalidDataException($"Unexpected SHA-256 for {archive}. Expected {digest}.");
+        }
+
         file.Position = 0;
         using var gzip = new GZipStream(file, CompressionMode.Decompress);
         using var tar = new TarReader(gzip);
         while (tar.GetNextEntry() is { } entry)
         {
-            if (entry.EntryType != TarEntryType.RegularFile) continue;
+            if (entry.EntryType != TarEntryType.RegularFile)
+            {
+                continue;
+            }
+
             string name = entry.Name[$"raylib-{commit}/".Length..];
-            if (name.Contains('/') && !name.StartsWith("src/") && !name.StartsWith("cmake/")) continue;
+            if (name.Contains('/') && !name.StartsWith("src/") && !name.StartsWith("cmake/"))
+            {
+                continue;
+            }
+
             string path = Path.Join(source, name);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             entry.ExtractToFile(path, overwrite: false);
@@ -64,7 +79,9 @@ try
 
     if (!File.ReadAllBytes(Path.Join(source, "src", "raylib.h")).AsSpan()
             .SequenceEqual(File.ReadAllBytes("eng/raylib/6.0/raylib.h")))
+    {
         throw new InvalidDataException("Native raylib.h differs from the binding generator input.");
+    }
 
     string outputPath = Directory.CreateDirectory(Path.Join(work.FullName, "lib")).FullName.Replace('\\', '/');
     if (OperatingSystem.IsWindows())
@@ -81,7 +98,9 @@ try
             "user32.lib", "gdi32.lib", "opengl32.lib", "shell32.lib", "winmm.lib"
         ]) { WorkingDirectory = Path.Join(source, "src") };
         if (Process.Run(compiler).ExitCode != 0)
+        {
             throw new InvalidOperationException($"MSVC build failed for {rid}.");
+        }
     }
     else
     {
@@ -109,7 +128,9 @@ finally
 static void CMake(params string[] arguments)
 {
     if (Process.Run("cmake", arguments).ExitCode != 0)
+    {
         throw new InvalidOperationException($"CMake {arguments[0]} failed.");
+    }
 }
 
 sealed record Target(string Library, string[] Options);

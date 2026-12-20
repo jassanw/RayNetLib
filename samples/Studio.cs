@@ -21,8 +21,16 @@ window.SetTargetFps(60);
 
 while (!window.ShouldClose)
 {
-    if (window.IsKeyPressed(Key.Space)) paused = !paused;
-    if (!paused) angle += window.FrameTime;
+    if (window.IsKeyPressed(Key.Space))
+    {
+        paused = !paused;
+    }
+
+    if (!paused)
+    {
+        angle += window.FrameTime;
+    }
+
     using (var frame = window.BeginFrame(background))
     {
         using (frame.Begin3D(camera))
@@ -33,5 +41,8 @@ while (!window.ShouldClose)
         frame.DrawTextUtf8("SPACE  Pause or resume"u8, 24, 24, 18, Color.White);
         frame.DrawCircle(window.MousePosition, 6, new Color(255, 182, 96));
     }
-    if (smoke && ++frames == 5) break;
+    if (smoke && ++frames == 5)
+    {
+        break;
+    }
 }

@@ -13,7 +13,10 @@ public static class AnimationChecks
             using var model = window.LoadModel(path);
             using var clips = window.LoadAnimations(path);
             if (model.BoneCount != 1 || clips.Count != 1 || clips.Frames(0) != 2 || !clips.Matches(model, 0))
+            {
                 throw new Exception("Unexpected IQM structure.");
+            }
+
             model.Animate(clips, 0, 1);
             CheckTranslation(model, 2);
             model.Blend(clips, 0, 0, 0, 1, 0.5f);
@@ -33,15 +36,30 @@ public static class AnimationChecks
     private static void CheckTranslation(Model model, float expected)
     {
         var delta = Vector3.Distance(model.GetBoneMatrix(0).Translation, new(expected, 0, 0));
-        if (!(delta < 0.001f)) throw new Exception($"Unexpected bone translation delta: {delta}.");
+        if (!(delta < 0.001f))
+        {
+            throw new Exception($"Unexpected bone translation delta: {delta}.");
+        }
     }
 
     // IQM v2 with one fully weighted triangle and a root joint moving two units along X.
     private static void WriteTriangle(string path)
     {
         using var writer = new BinaryWriter(File.Create(path));
-        void Ints(params int[] values) { foreach (int value in values) writer.Write(value); }
-        void Floats(params float[] values) { foreach (float value in values) writer.Write(value); }
+        void Ints(params int[] values)
+        {
+            foreach (int value in values)
+            {
+                writer.Write(value);
+            }
+        }
+        void Floats(params float[] values)
+        {
+            foreach (float value in values)
+            {
+                writer.Write(value);
+            }
+        }
 
         writer.Write("INTERQUAKEMODEL\0"u8);
         Ints(2, 668, 0, 128, 124, 1, 252, 5, 3, 276, 1, 496, 0,
@@ -66,6 +84,9 @@ public static class AnimationChecks
         writer.Write(0);
         writer.Write((ushort)0);
         writer.Write((ushort)2);
-        if (writer.BaseStream.Length != 668) throw new Exception("Incorrect IQM fixture offsets.");
+        if (writer.BaseStream.Length != 668)
+        {
+            throw new Exception("Incorrect IQM fixture offsets.");
+        }
     }
 }

@@ -21,7 +21,10 @@ public sealed class AudioStream : IDisposable
         _device = device;
         _stream = NativeMethods.LoadAudioStream((uint)sampleRate, (uint)bitsPerSample, (uint)channels);
         if (!NativeMethods.IsAudioStreamValid(_stream))
+        {
             throw new InvalidOperationException("Could not create the audio stream.");
+        }
+
         device.Track(this);
     }
 
@@ -55,13 +58,26 @@ public sealed class AudioStream : IDisposable
     private unsafe void UpdateCore(ReadOnlySpan<byte> samples, int bitsPerSample)
     {
         var stream = Native;
-        if (_source is not null) throw new InvalidOperationException("Detach the source callback before pushing samples.");
+        if (_source is not null)
+        {
+            throw new InvalidOperationException("Detach the source callback before pushing samples.");
+        }
+
         if (bitsPerSample != BitsPerSample)
+        {
             throw new ArgumentException("The sample type must match the stream.", nameof(samples));
+        }
+
         int frameSize = Channels * bitsPerSample / 8;
         if (samples.IsEmpty || samples.Length % frameSize != 0)
+        {
             throw new ArgumentException("Supply complete interleaved frames.", nameof(samples));
-        fixed (byte* data = samples) NativeMethods.UpdateAudioStream(stream, data, samples.Length / frameSize);
+        }
+
+        fixed (byte* data = samples)
+        {
+            NativeMethods.UpdateAudioStream(stream, data, samples.Length / frameSize);
+        }
     }
 
     /// <summary>Fill interleaved float samples on demand. Dispose the registration to switch to updates.</summary>
@@ -72,8 +88,15 @@ public sealed class AudioStream : IDisposable
     private AudioProcessor SetSourceCore(Delegate fill, int bitsPerSample)
     {
         if (BitsPerSample != bitsPerSample)
+        {
             throw new InvalidOperationException("The callback type must match the stream.");
-        if (_source != null) throw new InvalidOperationException("A callback source is already registered.");
+        }
+
+        if (_source != null)
+        {
+            throw new InvalidOperationException("A callback source is already registered.");
+        }
+
         return _source = new AudioProcessor(_device, this, fill, source: true);
     }
 
@@ -86,17 +109,31 @@ public sealed class AudioStream : IDisposable
 
     internal void Untrack(AudioProcessor processor)
     {
-        if (_source == processor) _source = null;
-        else _processors.Remove(processor);
+        if (_source == processor)
+        {
+            _source = null;
+        }
+        else
+        {
+            _processors.Remove(processor);
+        }
     }
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _device.EnsureOpen();
         NativeMethods.StopAudioStream(_stream);
         _source?.Dispose();
-        while (_processors.Count > 0) _processors[^1].Dispose();
+        while (_processors.Count > 0)
+        {
+            _processors[^1].Dispose();
+        }
+
         NativeMethods.UnloadAudioStream(_stream);
         _disposed = true;
         _device.Untrack(this);

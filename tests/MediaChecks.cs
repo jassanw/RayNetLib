@@ -39,7 +39,11 @@ public static class MediaChecks
         Span<byte> destination = stackalloc byte[4];
         buffer.CopyTo(destination);
         long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 10_000; i++) buffer.CopyTo(destination);
+        for (int i = 0; i < 10_000; i++)
+        {
+            buffer.CopyTo(destination);
+        }
+
         Check(GC.GetAllocatedBytesForCurrentThread() == before);
         Check(destination.SequenceEqual(stackalloc byte[4] { 0, 0, 0, 0 }));
         buffer.Dispose();
@@ -143,7 +147,11 @@ public static class MediaChecks
     private static Wave MakeWave(string root)
     {
         var tone = new float[48000];
-        for (int i = 0; i < tone.Length; i++) tone[i] = 0.25f * MathF.Sin(2 * MathF.PI * 440 * i / 48000);
+        for (int i = 0; i < tone.Length; i++)
+        {
+            tone[i] = 0.25f * MathF.Sin(2 * MathF.PI * 440 * i / 48000);
+        }
+
         using var source = Wave.FromSamples(tone, 48000);
         Task.Run(() => Throws<InvalidOperationException>(() => source.Clone())).GetAwaiter().GetResult();
         var copy = source.Clone();
@@ -266,24 +274,50 @@ public static class MediaChecks
             if (filled > 4)
             {
                 long elapsed = System.Diagnostics.Stopwatch.GetTimestamp() - start;
-                if (elapsed > maxTicks) Interlocked.Exchange(ref maxTicks, elapsed);
+                if (elapsed > maxTicks)
+                {
+                    Interlocked.Exchange(ref maxTicks, elapsed);
+                }
+
                 if (elapsed * 48000 > samples.Length / 2 * System.Diagnostics.Stopwatch.Frequency)
+                {
                     Interlocked.Increment(ref lateBlocks);
+                }
+
                 Interlocked.Add(ref allocations, GC.GetAllocatedBytesForCurrentThread() - before);
             }
             Interlocked.Increment(ref filled);
         });
         using var processor = stream.AttachProcessor(samples =>
         {
-            if (!samples.IsEmpty && samples[^1] > 0.01f) Interlocked.Increment(ref filtered);
+            if (!samples.IsEmpty && samples[^1] > 0.01f)
+            {
+                Interlocked.Increment(ref filtered);
+            }
+
             samples.Fill(0.25f);
         });
         using var observer = device.AttachProcessor(samples =>
         {
-            if (samples.Length < 2) return;
-            if (samples[^2] == 0.125f && samples[^1] == 0) Interlocked.Increment(ref left);
-            if (samples[^2] == 0 && samples[^1] == 0.125f) Interlocked.Increment(ref right);
-            if (samples[^1] > 0.01f) Interlocked.Increment(ref mixed);
+            if (samples.Length < 2)
+            {
+                return;
+            }
+
+            if (samples[^2] == 0.125f && samples[^1] == 0)
+            {
+                Interlocked.Increment(ref left);
+            }
+
+            if (samples[^2] == 0 && samples[^1] == 0.125f)
+            {
+                Interlocked.Increment(ref right);
+            }
+
+            if (samples[^1] > 0.01f)
+            {
+                Interlocked.Increment(ref mixed);
+            }
         });
         Throws<InvalidOperationException>(() => stream.Update(new float[2]));
         stream.Play();
@@ -342,7 +376,10 @@ public static class MediaChecks
 
     private static void Check(bool ok, [CallerArgumentExpression(nameof(ok))] string? expression = null)
     {
-        if (!ok) throw new InvalidOperationException($"Media check failed: {expression}");
+        if (!ok)
+        {
+            throw new InvalidOperationException($"Media check failed: {expression}");
+        }
     }
 
     private static void Throws<T>(Action action) where T : Exception

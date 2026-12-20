@@ -31,7 +31,9 @@ Record on the [window thread](Desktop.md). Only one list can record at a time.
 using var events = new EventList(window);
 events.StartRecording();
 using (var frame = window.BeginFrame(Color.Black))
+{
 	frame.DrawText("Recording", 12, 12, 20, Color.White);
+}
 events.StopRecording();
 events.Export("input.rae");
 ```

@@ -35,7 +35,9 @@ internal static class Metadata
                 $"      \"description\": \"{correction.Description}\",");
             int offset = json.IndexOf(target, StringComparison.Ordinal);
             if (offset == -1 || json.IndexOf(target, offset + 1, StringComparison.Ordinal) != -1)
+            {
                 throw new InvalidDataException("Expected exactly one LoadDirectoryFilesEx description to correct.");
+            }
 
             string repaired = target.Replace(correction.Description,
                 correction.Description.Replace("\"", "\\\"", StringComparison.Ordinal), StringComparison.Ordinal);
@@ -72,24 +74,34 @@ internal static class Metadata
                      .Concat(api.Callbacks.Select(callback => callback.Name)))
         {
             if (!types.Add(type))
+            {
                 throw new InvalidDataException($"Duplicate type '{type}'.");
+            }
         }
 
         foreach (var define in api.Defines)
         {
             if (string.IsNullOrWhiteSpace(define.Type) ||
                 define.Value.ValueKind is not (JsonValueKind.String or JsonValueKind.Number))
+            {
                 throw new InvalidDataException($"Invalid define '{define.Name}'.");
+            }
         }
 
         foreach (var structure in api.Structs)
+        {
             ValidateParameters(structure.Fields, $"field in '{structure.Name}'", types);
+        }
 
         foreach (var alias in api.Aliases)
+        {
             ValidateType(alias.Type, $"alias '{alias.Name}'", types);
+        }
 
         foreach (var enumeration in api.Enums)
+        {
             ValidateNames(enumeration.Values, value => value.Name, $"value in '{enumeration.Name}'");
+        }
 
         foreach (var function in api.Callbacks.Concat(api.Functions))
         {
@@ -105,7 +117,9 @@ internal static class Metadata
         byte[] bytes = File.ReadAllBytes(Path.Combine(directory, filename));
         string hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
         if (hash != expectedHash)
+        {
             throw new InvalidDataException($"SHA-256 mismatch for '{filename}'. Expected {expectedHash}, found {hash}.");
+        }
 
         return Encoding.UTF8.GetString(bytes);
     }
@@ -113,17 +127,23 @@ internal static class Metadata
     private static void ValidateNames<T>(T[] items, Func<T, string?> nameOf, string kind) where T : class
     {
         if (items is null)
+        {
             throw new InvalidDataException($"Missing {kind} list.");
+        }
 
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in items)
         {
             string? name = item is null ? null : nameOf(item);
             if (string.IsNullOrWhiteSpace(name))
+            {
                 throw new InvalidDataException($"Missing {kind} name.");
+            }
 
             if (!names.Add(name))
+            {
                 throw new InvalidDataException($"Duplicate {kind} '{name}'.");
+            }
         }
     }
 
@@ -134,18 +154,24 @@ internal static class Metadata
         foreach (var parameter in parameters)
         {
             if (!allowVariadic || parameter.Type != "...")
+            {
                 ValidateType(parameter.Type, $"{kind} named '{parameter.Name}'", types);
+            }
         }
     }
 
     private static void ValidateType(string type, string context, HashSet<string> types)
     {
         if (string.IsNullOrWhiteSpace(type))
+        {
             throw new InvalidDataException($"Missing native type for {context}.");
+        }
 
         string baseType = Regex.Replace(type.Trim(), @"^(?:const\s+)|\s*(?:\*[\s*]*|\[[1-9][0-9]*\])$", "");
         if (!types.Contains(baseType))
+        {
             throw new InvalidDataException($"Unknown native type '{type}' for {context}.");
+        }
     }
 
     private static void ValidateDeclarations(Function[] functions, string header)
@@ -153,34 +179,44 @@ internal static class Metadata
         string[] declarations = header.Split('\n')
             .Where(line => Regex.IsMatch(line, @"^\s*RLAPI\s+")).ToArray();
         if (declarations.Length == 0 || declarations.Length != functions.Length)
+        {
             throw new InvalidDataException(
                 $"Function count mismatch. Header has {declarations.Length}, metadata has {functions.Length}.");
+        }
 
         for (int i = 0; i < declarations.Length; i++)
         {
             var match = Regex.Match(declarations[i],
                 @"^\s*RLAPI\s+(?<return>.+?[\s*])(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*\((?<params>[^()]*)\)\s*;");
             if (!match.Success)
+            {
                 throw new InvalidDataException($"Invalid RLAPI declaration: {declarations[i].Trim()}");
+            }
 
             var function = functions[i];
             var name = match.Groups["name"].Value;
             if (name != function.Name)
+            {
                 throw new InvalidDataException($"Function order mismatch. Expected '{name}', found '{function.Name}'.");
+            }
 
             string headerParameters = match.Groups["params"].Value;
             int headerCount = headerParameters.Trim() == "void" ? 0 : headerParameters.Split(',').Length;
             var parameters = function.Params ?? [];
             if (parameters.Length != headerCount)
+            {
                 throw new InvalidDataException(
                     $"Parameter count mismatch for '{name}'. Header has {headerCount}, metadata has {parameters.Length}.");
+            }
 
             string renderedParameters = parameters.Length == 0 ? "void" : string.Join(", ",
                 parameters.Select(parameter => parameter.Type == "..." ? "..." : $"{parameter.Type} {parameter.Name}"));
             string expected = $"{match.Groups["return"].Value.TrimEnd()} {name}({headerParameters})";
             string actual = $"{function.ReturnType} {function.Name}({renderedParameters})";
             if (NormalizeSignature(expected) != NormalizeSignature(actual))
+            {
                 throw new InvalidDataException($"Signature mismatch for '{name}'. Expected '{expected}', found '{actual}'.");
+            }
         }
     }
 

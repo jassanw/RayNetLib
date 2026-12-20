@@ -38,7 +38,9 @@ internal static partial class Emitter
         foreach (var structure in api.Structs)
         {
             if (BuiltInLayouts.Contains(structure.Name))
+            {
                 continue;
+            }
 
             source.AppendLine();
             source.AppendLine("[StructLayout(LayoutKind.Sequential)]");
@@ -85,7 +87,10 @@ internal static partial class Emitter
             source.AppendLine($"internal enum {Identifier(enumeration.Name)}");
             source.AppendLine("{");
             foreach (var value in enumeration.Values)
+            {
                 source.AppendLine($"    {Identifier(value.Name)} = {value.Value.ToString(CultureInfo.InvariantCulture)},");
+            }
+
             source.AppendLine("}");
         }
 
@@ -117,26 +122,37 @@ internal static partial class Emitter
         };
 
         foreach (var name in api.Structs.Select(structure => structure.Name).Concat(api.Enums.Select(enumeration => enumeration.Name)))
+        {
             types.Add(name, BuiltInLayouts.Contains(name) ? Identifier(name) : prefix + Identifier(name));
+        }
 
         var aliases = api.Aliases.ToDictionary(alias => alias.Name.TrimStart('*'), StringComparer.Ordinal);
         var resolving = new HashSet<string>(StringComparer.Ordinal);
         foreach (var name in aliases.Keys)
+        {
             ResolveAlias(name);
+        }
 
         return types;
 
         void ResolveAlias(string name)
         {
             if (types.ContainsKey(name))
+            {
                 return;
+            }
+
             if (!resolving.Add(name))
+            {
                 throw new InvalidDataException($"Cyclic native type alias '{name}'.");
+            }
 
             var alias = aliases[name];
             var (target, pointers) = SplitType(alias.Type);
             if (aliases.ContainsKey(target))
+            {
                 ResolveAlias(target);
+            }
 
             pointers += alias.Name.Length - name.Length;
             types.Add(name, ManagedType(target, types) + new string('*', pointers));
@@ -148,7 +164,9 @@ internal static partial class Emitter
     {
         var (name, pointers) = SplitType(nativeType);
         if (!types.TryGetValue(name, out var managedType))
+        {
             throw new InvalidDataException($"No C# representation for native type '{nativeType}'.");
+        }
 
         return managedType + new string('*', pointers);
     }

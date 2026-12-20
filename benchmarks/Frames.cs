@@ -10,7 +10,11 @@ using var window = new Window(320, 180, "RayNetLib frame timing");
 window.SetTargetFps(0);
 int frames = args is ["--long"] ? 1500 : 300;
 var ticks = new long[frames];
-for (int i = 0; i < 100; i++) Render(window);
+for (int i = 0; i < 100; i++)
+{
+    Render(window);
+}
+
 _ = Stopwatch.GetTimestamp();
 long before = GC.GetAllocatedBytesForCurrentThread();
 for (int i = 0; i < frames; i++)

@@ -62,7 +62,10 @@ public sealed partial class Window
     {
         EnsureOpen();
         if (!(opacity >= 0 && opacity <= 1))
+        {
             throw new ArgumentOutOfRangeException(nameof(opacity));
+        }
+
         NativeMethods.SetWindowOpacity(opacity);
     }
 
@@ -71,7 +74,9 @@ public sealed partial class Window
         EnsureOpen();
         ArgumentException.ThrowIfNullOrEmpty(title);
         if (title.Contains('\0'))
+        {
             throw new ArgumentException("The title cannot contain NUL characters.", nameof(title));
+        }
 
         var next = Marshal.StringToCoTaskMemUTF8(title);
         try
@@ -90,14 +95,20 @@ public sealed partial class Window
     public void SetMonitor(int index)
     {
         if ((uint)index >= (uint)MonitorCount)
+        {
             throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
         NativeMethods.SetWindowMonitor(index);
     }
 
     public unsafe MonitorInfo GetMonitor(int index)
     {
         if ((uint)index >= (uint)MonitorCount)
+        {
             throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
         return new(index, Utf8.Decode(NativeMethods.GetMonitorName(index)), NativeMethods.GetMonitorPosition(index),
             NativeMethods.GetMonitorWidth(index), NativeMethods.GetMonitorHeight(index),
             NativeMethods.GetMonitorPhysicalWidth(index), NativeMethods.GetMonitorPhysicalHeight(index),
@@ -111,7 +122,9 @@ public sealed partial class Window
         {
             EnsureOpen();
             fixed (byte* text = Utf8.Encode(value))
+            {
                 NativeMethods.SetClipboardText(text);
+            }
         }
     }
 
@@ -119,9 +132,13 @@ public sealed partial class Window
     {
         EnsureOpen();
         if (enabled)
+        {
             NativeMethods.EnableEventWaiting();
+        }
         else
+        {
             NativeMethods.DisableEventWaiting();
+        }
     }
 
     public void SwapScreenBuffer()
@@ -142,7 +159,10 @@ public sealed partial class Window
     {
         EnsureOpen();
         if (!double.IsFinite(seconds) || seconds < 0 || seconds > int.MaxValue / 1000.0)
+        {
             throw new ArgumentOutOfRangeException(nameof(seconds));
+        }
+
         NativeMethods.WaitTime(seconds);
     }
 
@@ -150,6 +170,8 @@ public sealed partial class Window
     {
         EnsureOpen();
         if (_frameActive || _step != step)
+        {
             throw new InvalidOperationException("Manual control requires a custom build and one draw, swap and poll in order.");
+        }
     }
 }

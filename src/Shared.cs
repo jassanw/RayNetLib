@@ -41,7 +41,10 @@ internal static class Utf8
     {
         ArgumentNullException.ThrowIfNull(value);
         if (value.Contains('\0'))
+        {
             throw new ArgumentException("Embedded NUL would truncate the text.", nameof(value));
+        }
+
         var result = new byte[checked(Encoding.UTF8.GetByteCount(value) + 1)];
         Encoding.UTF8.GetBytes(value, result);
         return result;

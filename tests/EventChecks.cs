@@ -11,7 +11,11 @@ public static class EventChecks
             throw new Exception("Accepted an invalid key index.");
         }
         catch (ArgumentOutOfRangeException) { }
-        if (events.Count != 0) throw new Exception("Failed event was appended.");
+        if (events.Count != 0)
+        {
+            throw new Exception("Failed event was appended.");
+        }
+
         events.Add(new(0, EventKind.KeyDown, (int)Key.A));
         events.Add(new(1, EventKind.KeyUp, (int)Key.A));
         var path = Path.Join(Path.GetTempPath(), $"{Guid.NewGuid():N}.rae");
@@ -19,11 +23,23 @@ public static class EventChecks
         {
             events.Export(path);
             using var loaded = EventList.Load(window, path);
-            if (loaded.Count != 2 || events[1] != loaded[1]) throw new Exception("Event round-trip failed.");
+            if (loaded.Count != 2 || events[1] != loaded[1])
+            {
+                throw new Exception("Event round-trip failed.");
+            }
+
             window.Play(loaded[0]);
-            if (!window.IsKeyDown(Key.A)) throw new Exception("Key down failed.");
+            if (!window.IsKeyDown(Key.A))
+            {
+                throw new Exception("Key down failed.");
+            }
+
             window.Play(loaded[1]);
-            if (window.IsKeyDown(Key.A)) throw new Exception("Key up failed.");
+            if (window.IsKeyDown(Key.A))
+            {
+                throw new Exception("Key up failed.");
+            }
+
             loaded.StartRecording();
             using (window.BeginFrame(Color.Black)) { }
             loaded.StopRecording();

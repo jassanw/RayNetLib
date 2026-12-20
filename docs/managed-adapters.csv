@@ -1,4 +1,5 @@
 function,operation
+CheckCollisionLines,Collision.TryIntersectSegments
 ColorIsEqual,Color.Equals
 ColorToInt,Color.ToRgba
 GetColor,Color.FromRgba

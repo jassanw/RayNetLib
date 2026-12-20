@@ -146,8 +146,16 @@ public static class DesktopChecks
         double result = 0;
         for (int i = 0; i < 10_000; i++)
         {
-            if (window.IsKeyDown(Key.A)) result++;
-            if (window.IsMouseButtonPressed(MouseButton.Left)) result++;
+            if (window.IsKeyDown(Key.A))
+            {
+                result++;
+            }
+
+            if (window.IsMouseButtonPressed(MouseButton.Left))
+            {
+                result++;
+            }
+
             result += window.MousePosition.X + window.FrameTime;
         }
         return result;
@@ -166,7 +174,9 @@ public static class DesktopChecks
     private static void Check(bool condition, [CallerArgumentExpression(nameof(condition))] string? expression = null)
     {
         if (!condition)
+        {
             throw new InvalidOperationException($"Desktop check failed: {expression}");
+        }
     }
 
     private static void Throws<T>(Action action) where T : Exception

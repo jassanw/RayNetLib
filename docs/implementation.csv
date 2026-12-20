@@ -284,7 +284,7 @@ CheckCollisionPointCircle,generated,native,Collision.ContainsPoint,DrawingChecks
 CheckCollisionPointTriangle,generated,native,Collision.ContainsPoint,DrawingChecks.cs,win-x64|win-x86
 CheckCollisionPointLine,generated,native,Collision.IsOnLine,DrawingChecks.cs,win-x64|win-x86
 CheckCollisionPointPoly,generated,native,Collision.ContainsPoint,Checks.cs,win-x64|win-x86
-CheckCollisionLines,generated,native,Collision.TryIntersectSegments,Checks.cs,win-x64|win-x86
+CheckCollisionLines,generated,adapter,Collision.TryIntersectSegments,Checks.cs,win-x64|win-x86
 GetCollisionRec,generated,native,Collision.Intersection,DesktopChecks.cs,win-x64|win-x86
 LoadImage,generated,native,Image.Load,PixelChecks.cs,win-x64|win-x86
 LoadImageRaw,generated,native,Image.LoadRaw,PixelChecks.cs,win-x64|win-x86

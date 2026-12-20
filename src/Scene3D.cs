@@ -32,9 +32,14 @@ public readonly ref partial struct Frame
     {
         EnsureScene();
         if (points.Length < 3)
+        {
             return;
+        }
+
         fixed (Vector3* buffer = points)
+        {
             NativeMethods.DrawTriangleStrip3D(buffer, points.Length, color);
+        }
     }
 
     public void DrawCube(Vector3 position, float width, float height, float length, Color color)
@@ -72,7 +77,10 @@ public readonly ref partial struct Frame
         EnsureScene();
         ArgumentOutOfRangeException.ThrowIfLessThan(slices, 3);
         if (rings < 1 || rings > int.MaxValue - 2)
+        {
             throw new ArgumentOutOfRangeException(nameof(rings));
+        }
+
         NativeMethods.DrawSphereEx(center, radius, rings, slices, color);
     }
 
@@ -81,7 +89,10 @@ public readonly ref partial struct Frame
         EnsureScene();
         ArgumentOutOfRangeException.ThrowIfLessThan(slices, 3);
         if (rings < 1 || rings > int.MaxValue - 2)
+        {
             throw new ArgumentOutOfRangeException(nameof(rings));
+        }
+
         NativeMethods.DrawSphereWires(center, radius, rings, slices, color);
     }
 
@@ -121,7 +132,10 @@ public readonly ref partial struct Frame
         EnsureScene();
         ArgumentOutOfRangeException.ThrowIfLessThan(slices, 3);
         if (rings < 1 || rings > int.MaxValue - 2)
+        {
             throw new ArgumentOutOfRangeException(nameof(rings));
+        }
+
         NativeMethods.DrawCapsule(start, end, radius, slices, rings, color);
     }
 
@@ -130,7 +144,10 @@ public readonly ref partial struct Frame
         EnsureScene();
         ArgumentOutOfRangeException.ThrowIfLessThan(slices, 3);
         if (rings < 1 || rings > int.MaxValue - 2)
+        {
             throw new ArgumentOutOfRangeException(nameof(rings));
+        }
+
         NativeMethods.DrawCapsuleWires(start, end, radius, slices, rings, color);
     }
 

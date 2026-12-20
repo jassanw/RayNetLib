@@ -13,7 +13,9 @@ if (args is not ([] or ["--retain"]))
 }
 
 if (RuntimeInformation.RuntimeIdentifier != "win-x64")
+{
     throw new PlatformNotSupportedException("The diagnostic DLL requires a Windows x64 process.");
+}
 
 string path = Path.GetFullPath("artifacts/diagnostics/win-x64/raylib.dll");
 nint library = NativeLibrary.Load(path);
@@ -28,17 +30,26 @@ var baseline = Read();
 var live = Cycle();
 Console.WriteLine($"Baseline {baseline}. Live image, wave and buffer {live}.");
 if (live != (baseline.Blocks + 3, baseline.Bytes + 64 * 64 * 4 + 256 * sizeof(float) + 4096))
+{
     throw new InvalidOperationException("The live allocation count or byte size does not match the fixture.");
+}
 
 const int cycles = 10_000;
-for (int i = 0; i < cycles; i++) Cycle();
+for (int i = 0; i < cycles; i++)
+{
+    Cycle();
+}
+
 var retained = args.Length == 1 ? new NativeBuffer(4096) : null;
 var after = Read();
 retained?.Dispose();
 var released = Read();
 Console.WriteLine($"After {cycles} cycles {after}. After control cleanup {released}.");
 if (retained != null && (after != (baseline.Blocks + 1, baseline.Bytes + 4096) || released != baseline))
+{
     throw new InvalidOperationException("Expected exactly one retained buffer and full recovery after disposal.");
+}
+
 if (released != baseline || after != baseline)
 {
     Console.Error.WriteLine($"Live heap mismatch. Expected {baseline}, measured {after}, after cleanup {released}.");

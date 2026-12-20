@@ -20,9 +20,18 @@ public sealed unsafe class FontData : IDisposable
         _size = size;
         int count;
         fixed (byte* bytes = data)
-        fixed (int* points = codepoints)
-            _glyphs = NativeMethods.LoadFontData(bytes, data.Length, size, points, codepoints.Length, (int)style, &count);
-        if (_glyphs == null) throw new InvalidDataException("Could not load glyphs.");
+        {
+            fixed (int* points = codepoints)
+            {
+                _glyphs = NativeMethods.LoadFontData(bytes, data.Length, size, points, codepoints.Length, (int)style, &count);
+            }
+        }
+
+        if (_glyphs == null)
+        {
+            throw new InvalidDataException("Could not load glyphs.");
+        }
+
         Count = count;
     }
 
@@ -41,7 +50,11 @@ public sealed unsafe class FontData : IDisposable
                 NativeMethods.UnloadImage(atlas);
                 throw new InvalidOperationException("Could not pack the font atlas.");
             }
-            for (int i = 0; i < Count; i++) regions[i] = Rect.FromNative(locations[i]);
+            for (int i = 0; i < Count; i++)
+            {
+                regions[i] = Rect.FromNative(locations[i]);
+            }
+
             return new(atlas);
         }
         finally { NativeMethods.MemFree(locations); }
@@ -49,7 +62,11 @@ public sealed unsafe class FontData : IDisposable
 
     public void Dispose()
     {
-        if (_glyphs == null) return;
+        if (_glyphs == null)
+        {
+            return;
+        }
+
         NativeMethods.UnloadFontData(_glyphs, Count);
         _glyphs = null;
     }
@@ -66,7 +83,11 @@ public sealed unsafe class Font : IDisposable
         if (!NativeMethods.IsFontValid(font) || font.texture.id == 0 ||
             (!borrowed && font.texture.id == NativeMethods.GetFontDefault().texture.id))
         {
-            if (!borrowed) NativeMethods.UnloadFont(font);
+            if (!borrowed)
+            {
+                NativeMethods.UnloadFont(font);
+            }
+
             throw new InvalidDataException("raylib could not load the requested font.");
         }
         _window = window;
@@ -77,7 +98,11 @@ public sealed unsafe class Font : IDisposable
 
     internal static void ValidateInput(ReadOnlySpan<byte> data, int size, ReadOnlySpan<int> points)
     {
-        if (data.IsEmpty) throw new ArgumentException("Empty font.", nameof(data));
+        if (data.IsEmpty)
+        {
+            throw new ArgumentException("Empty font.", nameof(data));
+        }
+
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
         _ = checked(size * size * Math.Max(points.Length, 95));
         Text.Validate(points);
@@ -107,38 +132,61 @@ public sealed unsafe class Font : IDisposable
     public Vector2 Measure(ReadOnlySpan<char> text, float size, float spacing = 1)
     {
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
-        fixed (byte* bytes = buffer.Bytes) return NativeMethods.MeasureTextEx(Native, bytes, size, spacing);
+        fixed (byte* bytes = buffer.Bytes)
+        {
+            return NativeMethods.MeasureTextEx(Native, bytes, size, spacing);
+        }
     }
 
     public Vector2 MeasureCodepoints(ReadOnlySpan<int> codepoints, float size, float spacing = 1)
     {
         Text.Validate(codepoints);
         var font = Native;
-        if (codepoints.IsEmpty) return Vector2.Zero;
+        if (codepoints.IsEmpty)
+        {
+            return Vector2.Zero;
+        }
+
         fixed (int* points = codepoints)
+        {
             return NativeMethods.MeasureTextCodepoints(font, points, codepoints.Length, size, spacing);
+        }
     }
 
     public Image Render(ReadOnlySpan<char> text, float size, float spacing, Color color)
     {
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
-        fixed (byte* bytes = buffer.Bytes) return new(NativeMethods.ImageTextEx(Native, bytes, size, spacing, color));
+        fixed (byte* bytes = buffer.Bytes)
+        {
+            return new(NativeMethods.ImageTextEx(Native, bytes, size, spacing, color));
+        }
     }
 
     public bool ExportAsCode(string path)
     {
-        fixed (byte* file = Utf8.Encode(path)) return NativeMethods.ExportFontAsCode(Native, file);
+        fixed (byte* file = Utf8.Encode(path))
+        {
+            return NativeMethods.ExportFontAsCode(Native, file);
+        }
     }
 
     public void Dispose()
     {
-        if (_font.texture.id == 0) return;
+        if (_font.texture.id == 0)
+        {
+            return;
+        }
+
         if (!_borrowed)
         {
             _window.EnsureGpuRelease(this);
             NativeMethods.UnloadFont(_font);
         }
-        else _window.EnsureOpen();
+        else
+        {
+            _window.EnsureOpen();
+        }
+
         _font = default;
         _window.Untrack(this);
     }
@@ -161,10 +209,17 @@ public sealed unsafe partial class Window
             extension.Equals(".otf", StringComparison.OrdinalIgnoreCase) ||
             extension.Equals(".fnt", StringComparison.OrdinalIgnoreCase))
         {
-            fixed (byte* file = Utf8.Encode(path)) return new(this, NativeMethods.LoadFont(file));
+            fixed (byte* file = Utf8.Encode(path))
+            {
+                return new(this, NativeMethods.LoadFont(file));
+            }
         }
         using var image = Image.Load(path);
-        if (image.Format != PixelFormat.R8G8B8A8) image.ConvertTo(PixelFormat.R8G8B8A8);
+        if (image.Format != PixelFormat.R8G8B8A8)
+        {
+            image.ConvertTo(PixelFormat.R8G8B8A8);
+        }
+
         return LoadFont(image, new Color(255, 0, 255), new Rune(32));
     }
 
@@ -175,8 +230,12 @@ public sealed unsafe partial class Window
         _ = checked(size * size * Math.Max(codepoints.Length, 95));
         Text.Validate(codepoints);
         fixed (byte* file = Utf8.Encode(path))
-        fixed (int* points = codepoints)
-            return new(this, NativeMethods.LoadFontEx(file, size, points, codepoints.Length));
+        {
+            fixed (int* points = codepoints)
+            {
+                return new(this, NativeMethods.LoadFontEx(file, size, points, codepoints.Length));
+            }
+        }
     }
 
     public Font LoadFont(Image image, Color key, Rune firstCharacter)
@@ -189,18 +248,26 @@ public sealed unsafe partial class Window
     private static void ValidateBitmapFont(Image image, Color key, Rune firstCharacter)
     {
         if (image.Format != PixelFormat.R8G8B8A8)
+        {
             throw new ArgumentException("Use an RGBA8 bitmap font.", nameof(image));
+        }
+
         int width = image.Width, height = image.Height;
         var pixels = new ReadOnlySpan<Color>(image.Native.data, checked(width * height));
         int first = pixels.IndexOfAnyExcept(key);
         if (first < 0 || first < width || first % width == 0)
+        {
             throw new ArgumentException("A bitmap font needs glyphs and a leading key-color border.", nameof(image));
+        }
 
         // Match raylib's row scan before it writes into its two fixed 256-glyph arrays.
         int left = first % width, top = first / width;
         int lineHeight = 0;
         while (top + lineHeight < height && pixels[(top + lineHeight) * width + left] != key)
+        {
             lineHeight++;
+        }
+
         int count = 0;
         for (int y = top; y < height; y += lineHeight + top)
         {
@@ -209,8 +276,15 @@ public sealed unsafe partial class Window
             while (x < width && row[x] != key)
             {
                 if (++count > 256 || y + lineHeight > height || !Rune.IsValid(firstCharacter.Value + count - 1))
+                {
                     throw new ArgumentException("Invalid glyph bounds, codepoint or count.", nameof(image));
-                while (x < width && row[x] != key) x++;
+                }
+
+                while (x < width && row[x] != key)
+                {
+                    x++;
+                }
+
                 x += left;
             }
         }
@@ -221,9 +295,15 @@ public sealed unsafe partial class Window
         EnsureOpen();
         Font.ValidateInput(data, size, codepoints);
         fixed (byte* type = Utf8.Encode(extension))
-        fixed (byte* bytes = data)
-        fixed (int* points = codepoints)
-            return new(this, NativeMethods.LoadFontFromMemory(type, bytes, data.Length, size, points, codepoints.Length));
+        {
+            fixed (byte* bytes = data)
+            {
+                fixed (int* points = codepoints)
+                {
+                    return new(this, NativeMethods.LoadFontFromMemory(type, bytes, data.Length, size, points, codepoints.Length));
+                }
+            }
+        }
     }
 
     public void SetTextLineSpacing(int spacing)
@@ -236,14 +316,20 @@ public sealed unsafe partial class Window
     {
         EnsureOpen();
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
-        fixed (byte* bytes = buffer.Bytes) return NativeMethods.MeasureText(bytes, size);
+        fixed (byte* bytes = buffer.Bytes)
+        {
+            return NativeMethods.MeasureText(bytes, size);
+        }
     }
 
     public Image RenderText(ReadOnlySpan<char> text, int size, Color color)
     {
         EnsureOpen();
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
-        fixed (byte* bytes = buffer.Bytes) return new(NativeMethods.ImageText(bytes, size, color));
+        fixed (byte* bytes = buffer.Bytes)
+        {
+            return new(NativeMethods.ImageText(bytes, size, color));
+        }
     }
 }
 
@@ -255,7 +341,12 @@ public sealed unsafe partial class Image
         window.EnsureOpen();
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
         fixed (byte* bytes = buffer.Bytes)
-        fixed (N.Image* image = &Editable) NativeMethods.ImageDrawText(image, bytes, x, y, size, color);
+        {
+            fixed (N.Image* image = &Editable)
+            {
+                NativeMethods.ImageDrawText(image, bytes, x, y, size, color);
+            }
+        }
     }
 
     public void DrawText(Font font, ReadOnlySpan<char> text, Vector2 position, float size, float spacing, Color color)
@@ -263,8 +354,12 @@ public sealed unsafe partial class Image
         using var mutation = new Mutation(this);
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
         fixed (byte* bytes = buffer.Bytes)
-        fixed (N.Image* image = &Editable)
-            NativeMethods.ImageDrawTextEx(image, font.Native, bytes, position, size, spacing, color);
+        {
+            fixed (N.Image* image = &Editable)
+            {
+                NativeMethods.ImageDrawTextEx(image, font.Native, bytes, position, size, spacing, color);
+            }
+        }
     }
 }
 
@@ -280,14 +375,20 @@ public readonly unsafe ref partial struct Frame
     {
         EnsureActive();
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
-        fixed (byte* bytes = buffer.Bytes) NativeMethods.DrawText(bytes, x, y, size, color);
+        fixed (byte* bytes = buffer.Bytes)
+        {
+            NativeMethods.DrawText(bytes, x, y, size, color);
+        }
     }
 
     public void DrawText(Font font, ReadOnlySpan<char> text, Vector2 position, float size, float spacing, Color color)
     {
         EnsureActive();
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
-        fixed (byte* bytes = buffer.Bytes) NativeMethods.DrawTextEx(font.Native, bytes, position, size, spacing, color);
+        fixed (byte* bytes = buffer.Bytes)
+        {
+            NativeMethods.DrawTextEx(font.Native, bytes, position, size, spacing, color);
+        }
     }
 
     public void DrawText(Font font, ReadOnlySpan<char> text, Vector2 position, Vector2 origin, float rotation,
@@ -296,7 +397,9 @@ public readonly unsafe ref partial struct Frame
         EnsureActive();
         using var buffer = new TextBuffer(text, stackalloc byte[256]);
         fixed (byte* bytes = buffer.Bytes)
+        {
             NativeMethods.DrawTextPro(font.Native, bytes, position, origin, rotation, size, spacing, color);
+        }
     }
 
     public void DrawGlyph(Font font, Rune codepoint, Vector2 position, float size, Color color)
@@ -309,8 +412,14 @@ public readonly unsafe ref partial struct Frame
     {
         EnsureActive();
         Text.Validate(text);
-        if (text.IsEmpty) return;
+        if (text.IsEmpty)
+        {
+            return;
+        }
+
         fixed (int* points = text)
+        {
             NativeMethods.DrawTextCodepoints(font.Native, points, text.Length, position, size, spacing, color);
+        }
     }
 }

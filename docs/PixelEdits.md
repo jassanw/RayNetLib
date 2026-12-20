@@ -14,7 +14,9 @@ using var image = Image.Solid(320, 180, Color.Black);
 image.EditRgba(static pixels =>
 {
 	for (int i = 0; i < pixels.Length; i += 2)
+	{
 		pixels[i] = Color.White;
+	}
 });
 ```
 

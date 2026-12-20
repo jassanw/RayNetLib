@@ -39,14 +39,22 @@ internal static partial class Emitter
             if (function.Name is "TraceLog" or "TextFormat")
             {
                 if (nativeParameters.LastOrDefault()?.Type != "...")
+                {
                     throw new InvalidDataException($"Expected variadic signature for '{function.Name}'.");
+                }
+
                 continue;
             }
             if (nativeParameters.Any(parameter => parameter.Type == "..."))
+            {
                 throw new InvalidDataException($"Unexpected variadic function '{function.Name}'.");
+            }
 
             if (!first)
+            {
                 source.AppendLine();
+            }
+
             first = false;
 
             source.AppendLine("    [LibraryImport(LibraryName)]");

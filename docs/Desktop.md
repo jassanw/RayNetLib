@@ -12,7 +12,10 @@ var camera = new Camera3D(new(2, 3, 6), Vector3.Zero, Vector3.UnitY);
 
 while (!window.ShouldClose)
 {
-	if (window.IsKeyPressed(Key.F)) window.ToggleFullscreen();
+	if (window.IsKeyPressed(Key.F))
+	{
+		window.ToggleFullscreen();
+	}
 	var ray = window.ScreenToRay(window.MousePosition, camera);
 	var hit = ray.IntersectSphere(Vector3.Zero, 1);
 

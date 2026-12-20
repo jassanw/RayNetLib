@@ -17,7 +17,10 @@ public readonly record struct Ray(Vector3 Position, Vector3 Direction)
         {
             float length = Direction.Length();
             if (!float.IsFinite(length) || length == 0)
+            {
                 throw new ArgumentOutOfRangeException(nameof(Direction));
+            }
+
             return new() { position = Position, direction = Direction / length };
         }
     }

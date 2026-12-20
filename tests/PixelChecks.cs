@@ -74,7 +74,11 @@ public static class PixelChecks
         Action<Span<Color>> fill = static pixels => pixels.Fill(Blue);
         image.EditRgba(fill);
         long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 1000; i++) image.EditRgba(fill);
+        for (int i = 0; i < 1000; i++)
+        {
+            image.EditRgba(fill);
+        }
+
         Check(GC.GetAllocatedBytesForCurrentThread() == before && image[1, 1] == Blue);
         image.ConvertTo(PixelFormat.R8G8B8);
         Throws<InvalidOperationException>(() => image.EditRgba(fill));
@@ -90,7 +94,10 @@ public static class PixelChecks
     {
         var input = new Color[256 * 256 + 3];
         for (int i = 0; i < input.Length; i++)
+        {
             input[i] = new Color((byte)i, (byte)(255 - i), (byte)(i * 31), (byte)(i >> 8));
+        }
+
         Color tint = new(128, 47, 255, 254);
         foreach (int count in new[] { 1, 2, 3, 4, 5, 6, 7, input.Length })
         {
@@ -143,7 +150,11 @@ public static class PixelChecks
         using var texture = window.Upload(image);
         Rect area = new(3, 7, 19, 15);
         var source = new Color[22 * 15];
-        for (int i = 0; i < source.Length; i++) source[i] = new Color((byte)i, (byte)(i / 22), 42);
+        for (int i = 0; i < source.Length; i++)
+        {
+            source[i] = new Color((byte)i, (byte)(i / 22), 42);
+        }
+
         Throws<ArgumentOutOfRangeException>(() => texture.Update(area, source, 18));
         Throws<ArgumentException>(() => texture.Update(area, source, int.MaxValue));
         Throws<ArgumentException>(() => texture.Update(area, source.AsSpan(4), 22));
@@ -154,18 +165,21 @@ public static class PixelChecks
         texture.Update(new Rect(2, 0, 2, 2), source, 2);
         using var read = texture.Read();
         for (int y = 0; y < 32; y++)
-        for (int x = 0; x < 32; x++)
         {
-            Color expected = (x, y) switch
+            for (int x = 0; x < 32; x++)
             {
-                (>= 3 and < 22, >= 7 and < 22) => source[(y - 7) * 22 + x],
-                (0, < 2) => source[y * 22],
-                (1, 0) => source[0],
-                (2 or 3, < 2) => source[y * 2 + x - 2],
-                _ => Blue
-            };
-            Check(read[x, y] == expected);
+                Color expected = (x, y) switch
+                {
+                    ( >= 3 and < 22, >= 7 and < 22) => source[(y - 7) * 22 + x],
+                    (0, < 2) => source[y * 22],
+                    (1, 0) => source[0],
+                    (2 or 3, < 2) => source[y * 2 + x - 2],
+                    _ => Blue
+                };
+                Check(read[x, y] == expected);
+            }
         }
+
         texture.Dispose();
         Throws<ObjectDisposedException>(() => texture.Update(area, source, 22));
         Console.WriteLine("Strided and packed texture readbacks passed.");
@@ -179,7 +193,13 @@ public static class PixelChecks
             frames[0].Clear(Color.White);
             Check(frames[1][0, 0] == Blue);
         }
-        finally { foreach (var frame in frames) frame.Dispose(); }
+        finally
+        {
+            foreach (var frame in frames)
+            {
+                frame.Dispose();
+            }
+        }
     }
 
     private static void CheckGenerators()
@@ -295,7 +315,10 @@ public static class PixelChecks
             image.ReplaceColor(match, replacement);
             image.CopyColorsTo(actual);
             for (int i = 0; i < count; i++)
+            {
                 Check(actual[i] == (original[i] == match ? replacement : original[i]));
+            }
+
             Check(image.Format == PixelFormat.R8G8B8A8 && image.Mipmaps == 1);
         }
 
@@ -314,7 +337,11 @@ public static class PixelChecks
         }
         Edit();
         long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 1_000; i++) Edit();
+        for (int i = 0; i < 1_000; i++)
+        {
+            Edit();
+        }
+
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         Check(bytes == 0 && batch[16, 12] == Red);
         batch.GenerateMipmaps();
@@ -370,7 +397,10 @@ public static class PixelChecks
 
     private static void Check(bool ok, [CallerArgumentExpression(nameof(ok))] string? expression = null)
     {
-        if (!ok) throw new Exception($"Pixel check failed: {expression}");
+        if (!ok)
+        {
+            throw new Exception($"Pixel check failed: {expression}");
+        }
     }
 
     public static void Windowed(Window window)
@@ -390,7 +420,11 @@ public static class PixelChecks
                 Check(large[0, 0] == Red && image[0, 0] == Blue);
             }
             using var texture = window.LoadTexture(path);
-            using (var initial = texture.Read()) Check(initial[2, 2] == Blue);
+            using (var initial = texture.Read())
+            {
+                Check(initial[2, 2] == Blue);
+            }
+
             texture.Update(Enumerable.Repeat(Red, 64).ToArray());
             texture.GenerateMipmaps();
             Check(texture.Mipmaps == 4);
@@ -430,7 +464,10 @@ public static class PixelChecks
                     frame.DrawPatch(texture, new Patch(source, 2, 2, 2, 2), new Rect(30, 0, 12, 12),
                         Vector2.Zero, 0, Color.White);
                     using (frame.BeginShader(shader))
+                    {
                         frame.DrawTexture(texture, 50, 0, Color.White);
+                    }
+
                     frame.DrawText(font, "A", new Vector2(0, 20), 12, 1, Color.White);
                     frame.DrawText(font, "B", new Vector2(30, 20), Vector2.Zero, 5, 12, 1, Color.White);
                     frame.DrawGlyph(font, new Rune('C'), new(60, 20), 12, Color.White);
@@ -440,7 +477,11 @@ public static class PixelChecks
             }
             using var pixels = target.Texture.Read();
             // GPU readback starts at the bottom row.
-            foreach (int x in new[] { 3, 13, 23, 36 }) Check(pixels[x, 60] == Red);
+            foreach (int x in new[] { 3, 13, 23, 36 })
+            {
+                Check(pixels[x, 60] == Red);
+            }
+
             Check(pixels[53, 60] == new Color(0, 255, 255));
             for (int x = 0; x < 120; x += 30)
             {

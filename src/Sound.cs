@@ -16,14 +16,25 @@ public sealed class Sound : IDisposable
     {
         if (!NativeMethods.IsSoundValid(sound))
         {
-            if (source == null) NativeMethods.UnloadSound(sound);
-            else NativeMethods.UnloadSoundAlias(sound);
+            if (source == null)
+            {
+                NativeMethods.UnloadSound(sound);
+            }
+            else
+            {
+                NativeMethods.UnloadSoundAlias(sound);
+            }
+
             throw new InvalidDataException("Could not load the sound.");
         }
         _device = device;
         _sound = sound;
         _source = source;
-        if (source != null) source._aliases++;
+        if (source != null)
+        {
+            source._aliases++;
+        }
+
         device.Track(this);
     }
 
@@ -42,7 +53,10 @@ public sealed class Sound : IDisposable
         ArgumentNullException.ThrowIfNull(device);
         ArgumentException.ThrowIfNullOrEmpty(path);
         device.EnsureOpen();
-        fixed (byte* name = Utf8.Encode(path)) return new Sound(device, NativeMethods.LoadSound(name));
+        fixed (byte* name = Utf8.Encode(path))
+        {
+            return new Sound(device, NativeMethods.LoadSound(name));
+        }
     }
 
     public static Sound FromWave(AudioDevice device, Wave wave)
@@ -70,19 +84,43 @@ public sealed class Sound : IDisposable
     {
         var sound = Native;
         if (_source != null || _aliases != 0)
+        {
             throw new InvalidOperationException("Dispose aliases before updating shared audio data.");
-        if (sound.stream.sampleSize != 32) throw new NotSupportedException("Expected a float sound buffer.");
+        }
+
+        if (sound.stream.sampleSize != 32)
+        {
+            throw new NotSupportedException("Expected a float sound buffer.");
+        }
+
         if (samples.IsEmpty || samples.Length % Channels != 0 || samples.Length / Channels > FrameCount)
+        {
             throw new ArgumentException("Supply complete interleaved frames within the sound capacity.", nameof(samples));
-        fixed (float* data = samples) NativeMethods.UpdateSound(sound, data, samples.Length / Channels);
+        }
+
+        fixed (float* data = samples)
+        {
+            NativeMethods.UpdateSound(sound, data, samples.Length / Channels);
+        }
     }
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _device.EnsureOpen();
-        if (_aliases != 0) throw new InvalidOperationException("Dispose all aliases before the source sound.");
-        if (_source == null) NativeMethods.UnloadSound(_sound);
+        if (_aliases != 0)
+        {
+            throw new InvalidOperationException("Dispose all aliases before the source sound.");
+        }
+
+        if (_source == null)
+        {
+            NativeMethods.UnloadSound(_sound);
+        }
         else
         {
             NativeMethods.UnloadSoundAlias(_sound);

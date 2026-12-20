@@ -8,16 +8,26 @@ public static class AudioSamples
 {
     public static void ApplyGain(Span<float> samples, float gain)
     {
-        if (!float.IsFinite(gain)) throw new ArgumentOutOfRangeException(nameof(gain));
+        if (!float.IsFinite(gain))
+        {
+            throw new ArgumentOutOfRangeException(nameof(gain));
+        }
 
         int i = 0;
         if (Vector.IsHardwareAccelerated)
         {
             var blocks = MemoryMarshal.Cast<float, Vector<float>>(samples);
-            foreach (ref var block in blocks) block *= gain;
+            foreach (ref var block in blocks)
+            {
+                block *= gain;
+            }
+
             i = blocks.Length * Vector<float>.Count;
         }
-        for (; i < samples.Length; i++) samples[i] *= gain;
+        for (; i < samples.Length; i++)
+        {
+            samples[i] *= gain;
+        }
     }
 
     public static void ConvertPcm16(ReadOnlySpan<short> samples, Span<float> destination)
@@ -25,7 +35,9 @@ public static class AudioSamples
         ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, samples.Length, nameof(destination));
         destination = destination[..samples.Length];
         if (MemoryMarshal.AsBytes(samples).Overlaps(MemoryMarshal.AsBytes(destination)))
+        {
             throw new ArgumentException("The sample buffers overlap.", nameof(destination));
+        }
 
         const float scale = 1f / 32768;
         int i = 0;
@@ -41,6 +53,9 @@ public static class AudioSamples
             }
             i = input.Length * Vector128<short>.Count;
         }
-        for (; i < samples.Length; i++) destination[i] = samples[i] * scale;
+        for (; i < samples.Length; i++)
+        {
+            destination[i] = samples[i] * scale;
+        }
     }
 }

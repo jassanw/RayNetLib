@@ -35,10 +35,19 @@ public sealed unsafe class Material : IDisposable
         get
         {
             Check();
-            if (_shader != null) _value.shader = _shader.Native;
+            if (_shader != null)
+            {
+                _value.shader = _shader.Native;
+            }
+
             if (_bindings != null)
+            {
                 foreach (var entry in _bindings)
+                {
                     _value.maps[(int)entry.Key].texture = entry.Value.Owner.Native;
+                }
+            }
+
             return _value;
         }
     }
@@ -46,37 +55,61 @@ public sealed unsafe class Material : IDisposable
     public void SetTexture(MaterialMap slot, Texture texture)
     {
         Check();
-        if (!Enum.IsDefined(slot)) throw new ArgumentOutOfRangeException(nameof(slot));
-        if (texture.Owner != _window) throw new ArgumentException("Incompatible texture.", nameof(texture));
+        if (!Enum.IsDefined(slot))
+        {
+            throw new ArgumentOutOfRangeException(nameof(slot));
+        }
+
+        if (texture.Owner != _window)
+        {
+            throw new ArgumentException("Incompatible texture.", nameof(texture));
+        }
+
         bool cube = slot is MaterialMap.Cubemap or MaterialMap.Irradiance or MaterialMap.Prefilter;
         if (texture.IsCubemap != cube)
+        {
             throw new ArgumentException("The texture kind must match the material slot.", nameof(texture));
+        }
+
         var native = texture.Native;
         _bindings ??= [];
         var original = _bindings.TryGetValue(slot, out var old) ? old.Original : _value.maps[(int)slot].texture;
         _bindings[slot] = (texture, original);
         fixed (N.Material* material = &_value)
+        {
             NativeMethods.SetMaterialTexture(material, (int)slot, native);
+        }
     }
 
     public void SetShader(Shader shader)
     {
         Check();
-        if (shader.Owner != _window) throw new ArgumentException("Incompatible shader.", nameof(shader));
+        if (shader.Owner != _window)
+        {
+            throw new ArgumentException("Incompatible shader.", nameof(shader));
+        }
+
         _value.shader = shader.Native;
         _shader = shader;
     }
 
     public void Dispose()
     {
-        if (_value.maps == null) return;
+        if (_value.maps == null)
+        {
+            return;
+        }
+
         _window.EnsureGpuRelease(this);
         _value.shader = _originalShader;
         _shader = null;
         if (_bindings != null)
         {
             foreach (var entry in _bindings)
+            {
                 _value.maps[(int)entry.Key].texture = entry.Value.Original;
+            }
+
             _bindings = null;
         }
         NativeMethods.UnloadMaterial(_value);
@@ -105,18 +138,32 @@ public sealed partial class Window
         int count = 0;
         N.Material* materials;
         fixed (byte* name = Utf8.Encode(path))
+        {
             materials = NativeMethods.LoadMaterials(name, &count);
+        }
+
         try
         {
             if (materials == null || count <= 0)
+            {
                 throw new InvalidDataException("No materials found.");
+            }
+
             var result = new Material[count];
             for (int i = 0; i < count; i++)
             {
                 if (!NativeMethods.IsMaterialValid(materials[i]))
                 {
-                    for (int j = 0; j < i; j++) result[j].Dispose();
-                    for (int j = i; j < count; j++) NativeMethods.UnloadMaterial(materials[j]);
+                    for (int j = 0; j < i; j++)
+                    {
+                        result[j].Dispose();
+                    }
+
+                    for (int j = i; j < count; j++)
+                    {
+                        NativeMethods.UnloadMaterial(materials[j]);
+                    }
+
                     throw new InvalidDataException("Invalid material.");
                 }
                 result[i] = new(this, materials[i]);

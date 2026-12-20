@@ -53,11 +53,16 @@ try
     var dep = XDocument.Load(manifest).Descendants().Single(e => e.Name.LocalName == "dependency");
     if ((string?)dep.Attribute("id") != "RayNetLib.Native" ||
         !Path.GetFileName(native).Equals($"RayNetLib.Native.{dep.Attribute("version")?.Value}.nupkg", StringComparison.OrdinalIgnoreCase))
+    {
         throw new InvalidDataException($"Unexpected dependency {dep}.");
+    }
 
     Run("dotnet", "build", "tests/Checks.cs", "-c", "Release", "-o", output, cache, sources);
     if (File.Exists(Path.Join(output, "Raylib-cs.dll")))
+    {
         throw new InvalidOperationException("The managed Raylib-cs assembly leaked into the consumer.");
+    }
+
     VerifyAsset(native, output, asset, rid);
     string consumer = Path.Join(output, "Checks.dll");
     Run(runtime, [consumer, "--rid", rid, .. checks]);
@@ -66,7 +71,9 @@ try
         var scalar = new ProcessStartInfo(runtime, [consumer, "--rid", rid, "--scalar-pixels"]);
         scalar.Environment["DOTNET_EnableHWIntrinsic"] = "0";
         if (Process.Run(scalar).ExitCode != 0)
+        {
             throw new InvalidOperationException($"Scalar pixel checks failed on {rid}.");
+        }
     }
 }
 finally
@@ -91,7 +98,10 @@ static void VerifyAsset(string native, string output, string asset, string rid)
     using var installed = File.OpenRead(Path.Join(output, asset));
     var hash = SHA256.HashData(installed);
     if (!SHA256.HashData(expected).AsSpan().SequenceEqual(hash))
+    {
         throw new InvalidDataException($"Wrong native asset in consumer for {rid}.");
+    }
+
     Console.WriteLine($"Verified {Path.GetFileName(native)} {asset} {Convert.ToHexString(hash)}");
 }
 
@@ -102,5 +112,7 @@ static void Run(string command, params string[] arguments)
 {
     var result = Process.Run(command, arguments);
     if (result.ExitCode != 0)
+    {
         throw new InvalidOperationException($"{command} {arguments[0]} failed with exit code {result.ExitCode}.");
+    }
 }

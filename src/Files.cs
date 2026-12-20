@@ -12,13 +12,20 @@ public static unsafe class Files
     private static bool UseWidePath(string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
-        if (path.Contains('\0')) throw new ArgumentException("A path cannot contain NUL.", nameof(path));
+        if (path.Contains('\0'))
+        {
+            throw new ArgumentException("A path cannot contain NUL.", nameof(path));
+        }
+
         return OperatingSystem.IsWindows() && !Ascii.IsValid(path);
     }
 
     public static NativeBuffer Load(string path)
     {
-        if (UseWidePath(path)) return new NativeBuffer(File.ReadAllBytes(path));
+        if (UseWidePath(path))
+        {
+            return new NativeBuffer(File.ReadAllBytes(path));
+        }
 
         int length = 0;
         fixed (byte* name = Utf8.Encode(path))
@@ -26,7 +33,11 @@ public static unsafe class Files
             byte* data = NativeMethods.LoadFileData(name, &length);
             if (data == null)
             {
-                if (File.Exists(path) && new FileInfo(path).Length == 0) return new NativeBuffer(null, 0);
+                if (File.Exists(path) && new FileInfo(path).Length == 0)
+                {
+                    return new NativeBuffer(null, 0);
+                }
+
                 throw new IOException($"Could not read '{path}'.");
             }
             if (length < 0)
@@ -53,20 +64,34 @@ public static unsafe class Files
         }
         byte empty = 0;
         fixed (byte* name = Utf8.Encode(path))
-        fixed (byte* buffer = data)
-            if (!NativeMethods.SaveFileData(name, data.IsEmpty ? &empty : buffer, data.Length))
-                throw new IOException($"Could not write '{path}'.");
+        {
+            fixed (byte* buffer = data)
+            {
+                if (!NativeMethods.SaveFileData(name, data.IsEmpty ? &empty : buffer, data.Length))
+                {
+                    throw new IOException($"Could not write '{path}'.");
+                }
+            }
+        }
     }
 
     public static string ReadAllText(string path)
     {
-        if (UseWidePath(path)) return File.ReadAllText(path);
+        if (UseWidePath(path))
+        {
+            return File.ReadAllText(path);
+        }
+
         fixed (byte* name = Utf8.Encode(path))
         {
             var text = NativeMethods.LoadFileText(name);
             if (text == null)
             {
-                if (File.Exists(path) && new FileInfo(path).Length == 0) return string.Empty;
+                if (File.Exists(path) && new FileInfo(path).Length == 0)
+                {
+                    return string.Empty;
+                }
+
                 throw new IOException($"Could not read '{path}'.");
             }
             try { return Utf8.Decode(text); }
@@ -77,29 +102,56 @@ public static unsafe class Files
     public static void WriteAllText(string path, string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        if (text.Contains('\0')) throw new ArgumentException("Text cannot contain NUL.", nameof(text));
+        if (text.Contains('\0'))
+        {
+            throw new ArgumentException("Text cannot contain NUL.", nameof(text));
+        }
+
         if (UseWidePath(path))
         {
             File.WriteAllText(path, text);
             return;
         }
         fixed (byte* name = Utf8.Encode(path))
-        fixed (byte* value = Utf8.Encode(text))
-            if (!NativeMethods.SaveFileText(name, value))
-                throw new IOException($"Could not write '{path}'.");
+        {
+            fixed (byte* value = Utf8.Encode(text))
+            {
+                if (!NativeMethods.SaveFileText(name, value))
+                {
+                    throw new IOException($"Could not write '{path}'.");
+                }
+            }
+        }
     }
 
     public static void ExportAsCode(string path, ReadOnlySpan<byte> data)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
-        if (data.IsEmpty) throw new ArgumentException("Expected at least one byte.", nameof(data));
-        if (Encoding.UTF8.GetByteCount(path) >= 256) throw new ArgumentOutOfRangeException(nameof(path));
+        if (data.IsEmpty)
+        {
+            throw new ArgumentException("Expected at least one byte.", nameof(data));
+        }
+
+        if (Encoding.UTF8.GetByteCount(path) >= 256)
+        {
+            throw new ArgumentOutOfRangeException(nameof(path));
+        }
+
         if (data.Length > (int.MaxValue - 2000) / 6)
+        {
             throw new ArgumentOutOfRangeException(nameof(data), "Export exceeds raylib's code generation limits.");
+        }
+
         fixed (byte* name = Utf8.Encode(path))
-        fixed (byte* bytes = data)
-            if (!NativeMethods.ExportDataAsCode(bytes, data.Length, name))
-                throw new IOException($"Could not export '{path}'.");
+        {
+            fixed (byte* bytes = data)
+            {
+                if (!NativeMethods.ExportDataAsCode(bytes, data.Length, name))
+                {
+                    throw new IOException($"Could not export '{path}'.");
+                }
+            }
+        }
     }
 
     public static void Rename(string path, string newPath) => File.Move(path, newPath);
@@ -120,7 +172,9 @@ public static unsafe class Files
     private static void EnsureParent(string destination)
     {
         if (Path.GetDirectoryName(destination) is { Length: > 0 } parent)
+        {
             Directory.CreateDirectory(parent);
+        }
     }
 
     public static void ReplaceText(string path, string search, string replacement)
@@ -158,9 +212,19 @@ public static unsafe class Files
     public static bool HasExtension(ReadOnlySpan<char> path, ReadOnlySpan<char> extensions)
     {
         var extension = Path.GetExtension(path);
-        if (extension.IsEmpty) return false;
+        if (extension.IsEmpty)
+        {
+            return false;
+        }
+
         foreach (var range in extensions.Split(';'))
-            if (extension.Equals(extensions[range], StringComparison.OrdinalIgnoreCase)) return true;
+        {
+            if (extension.Equals(extensions[range], StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -184,7 +248,9 @@ public static unsafe class Files
             if (filter == "*.*" || (entry is DirectoryInfo
                 ? filter == "DIRS*"
                 : filter == "FILES*" || HasExtension(entry.Name, filter)))
+            {
                 yield return entry.FullName;
+            }
         }
     }
 }
@@ -203,7 +269,11 @@ public sealed partial class Window
         try
         {
             string[] paths = new string[files.count];
-            for (int i = 0; i < paths.Length; i++) paths[i] = Utf8.Decode(files.paths[i]);
+            for (int i = 0; i < paths.Length; i++)
+            {
+                paths[i] = Utf8.Decode(files.paths[i]);
+            }
+
             return paths;
         }
         finally { NativeMethods.UnloadDroppedFiles(files); }

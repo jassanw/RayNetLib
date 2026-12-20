@@ -12,14 +12,55 @@ public readonly record struct Camera2D(Vector2 Offset, Vector2 Target, float Rot
         get
         {
             if (!float.IsFinite(Zoom) || Zoom == 0)
+            {
                 throw new ArgumentOutOfRangeException(nameof(Zoom));
+            }
+
             return new() { offset = Offset, target = Target, rotation = Rotation, zoom = Zoom };
         }
     }
 
     public Matrix4x4 Matrix => NativeConvert.Matrix(NativeMethods.GetCameraMatrix2D(Native));
-    public Vector2 WorldToScreen(Vector2 point) => NativeMethods.GetWorldToScreen2D(point, Native);
-    public Vector2 ScreenToWorld(Vector2 point) => NativeMethods.GetScreenToWorld2D(point, Native);
+
+    public Vector2 WorldToScreen(Vector2 point)
+    {
+        GetTransform(out var x, out var y, out var translation, out _);
+        if (!float.IsFinite(translation.X) || !float.IsFinite(translation.Y))
+        {
+            return NativeMethods.GetWorldToScreen2D(point, Native);
+        }
+
+        return x * point.X + y * point.Y + translation;
+    }
+
+    public Vector2 ScreenToWorld(Vector2 point)
+    {
+        GetTransform(out var x, out var y, out var translation, out float cos);
+        // Keep raymath's Z scale and operation order for single-precision rounding.
+        float z = (1f - cos) + cos;
+        float invDet = 1f / ((x.X * y.Y - x.Y * y.X) * z);
+        if (!float.IsFinite(invDet) || invDet == 0 ||
+            !float.IsFinite(translation.X) || !float.IsFinite(translation.Y))
+        {
+            return NativeMethods.GetScreenToWorld2D(point, Native);
+        }
+
+        var t = translation * z;
+        translation = new Vector2(y.X * t.Y - y.Y * t.X, x.Y * t.X - x.X * t.Y) * invDet;
+        x = new Vector2(y.Y, -x.Y) * z * invDet;
+        y = new Vector2(-x.Y, x.X);
+        return x * point.X + y * point.Y + translation;
+    }
+
+    private void GetTransform(out Vector2 x, out Vector2 y, out Vector2 translation, out float cos)
+    {
+        var camera = Native;
+        float sin;
+        (sin, cos) = MathF.SinCos(camera.rotation * (MathF.PI / 180f));
+        x = new Vector2(cos, sin) * camera.zoom;
+        y = new Vector2(-x.Y, x.X);
+        translation = camera.offset - (x * camera.target.X + y * camera.target.Y);
+    }
 }
 
 public readonly record struct Camera3D(Vector3 Position, Vector3 Target, Vector3 Up,
@@ -30,12 +71,21 @@ public readonly record struct Camera3D(Vector3 Position, Vector3 Target, Vector3
         get
         {
             if (Projection is not (CameraProjection.Perspective or CameraProjection.Orthographic))
+            {
                 throw new ArgumentOutOfRangeException(nameof(Projection));
+            }
+
             if (!(FieldOfView > 0) || !float.IsFinite(FieldOfView) ||
-                (Projection == CameraProjection.Perspective && FieldOfView >= 180))
+                            (Projection == CameraProjection.Perspective && FieldOfView >= 180))
+            {
                 throw new ArgumentOutOfRangeException(nameof(FieldOfView));
+            }
+
             if (Vector3.Cross(Target - Position, Up) == Vector3.Zero)
+            {
                 throw new ArgumentException("A camera needs nonparallel view and up vectors.");
+            }
+
             return new() { position = Position, target = Target, up = Up, fovy = FieldOfView, projection = (int)Projection };
         }
     }
@@ -89,7 +139,10 @@ public sealed partial class Window
     {
         EnsureOpen();
         if ((uint)mode > (uint)CameraMode.ThirdPerson)
+        {
             throw new ArgumentOutOfRangeException(nameof(mode));
+        }
+
         var native = camera.Native;
         NativeMethods.UpdateCamera(&native, (int)mode);
         return Camera3D.FromNative(native);
@@ -130,7 +183,10 @@ public readonly ref partial struct Frame
     {
         EnsureActive();
         if ((uint)mode > (uint)BlendMode.CustomSeparate)
+        {
             throw new ArgumentOutOfRangeException(nameof(mode));
+        }
+
         var scope = Enter(DrawMode.Blend);
         NativeMethods.BeginBlendMode((int)mode);
         return scope;

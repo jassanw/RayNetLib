@@ -34,7 +34,10 @@ internal static class Official
             bool cached = File.Exists(path);
             var bytes = cached ? File.ReadAllBytes(path) : await client.GetByteArrayAsync($"{Release}/{name}");
             if (Convert.ToHexString(SHA256.HashData(bytes)) != archive.Digest)
+            {
                 throw new InvalidDataException($"Unexpected SHA-256 for {path}. Expected {archive.Digest}.");
+            }
+
             if (!cached)
             {
                 var temporary = Path.Join(stage, name);
@@ -64,8 +67,16 @@ internal static class Official
             using var archive = new ZipArchive(input);
             foreach (var entry in archive.Entries)
             {
-                if (entry.FullName != member && entry.FullName != include) continue;
-                if ((entry.ExternalAttributes >> 16 & 0xf000) is not (0 or 0x8000)) continue;
+                if (entry.FullName != member && entry.FullName != include)
+                {
+                    continue;
+                }
+
+                if ((entry.ExternalAttributes >> 16 & 0xf000) is not (0 or 0x8000))
+                {
+                    continue;
+                }
+
                 using var stream = entry.Open();
                 Read(entry.FullName, stream);
             }
@@ -75,16 +86,32 @@ internal static class Official
             using var gzip = new GZipStream(input, CompressionMode.Decompress);
             using var tar = new TarReader(gzip);
             while (tar.GetNextEntry() is { } entry)
+            {
                 if (entry.EntryType == TarEntryType.RegularFile && entry.DataStream != null)
+                {
                     Read(entry.Name, entry.DataStream);
+                }
+            }
         }
-        if (found != header) throw new InvalidDataException($"{include} differs from the binding generator input.");
-        if (output.Length == 0) throw new InvalidDataException($"Missing {member}.");
+        if (found != header)
+        {
+            throw new InvalidDataException($"{include} differs from the binding generator input.");
+        }
+
+        if (output.Length == 0)
+        {
+            throw new InvalidDataException($"Missing {member}.");
+        }
+
         return output.ToArray();
 
         void Read(string name, Stream data)
         {
-            if (name == member) data.CopyTo(output);
+            if (name == member)
+            {
+                data.CopyTo(output);
+            }
+
             if (name == include)
             {
                 using var reader = new StreamReader(data, leaveOpen: true);
@@ -96,12 +123,19 @@ internal static class Official
     private static ReadOnlySpan<byte> MacSlice(ReadOnlySpan<byte> library, string rid)
     {
         if (BinaryPrimitives.ReadUInt32BigEndian(library) != 0xcafebabe)
+        {
             throw new InvalidDataException("Expected a universal Mach-O library.");
+        }
+
         int count = BinaryPrimitives.ReadInt32BigEndian(library[4..]);
         for (int i = 0; i < count; i++)
         {
             var entry = library.Slice(8 + 20 * i, 20);
-            if (BinaryPrimitives.ReadInt32BigEndian(entry) != Targets.MacCpu(rid)) continue;
+            if (BinaryPrimitives.ReadInt32BigEndian(entry) != Targets.MacCpu(rid))
+            {
+                continue;
+            }
+
             int offset = BinaryPrimitives.ReadInt32BigEndian(entry[8..]);
             int length = BinaryPrimitives.ReadInt32BigEndian(entry[12..]);
             return library.Slice(offset, length);

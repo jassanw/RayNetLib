@@ -19,9 +19,14 @@ public sealed partial class Window
     {
         EnsureOpen();
         if (destination.Length < keys.Length)
+        {
             throw new ArgumentException("Provide one state per key.", nameof(destination));
+        }
+
         for (int i = 0; i < keys.Length; i++)
+        {
             destination[i] = GetKeyState(keys[i]);
+        }
     }
 
     public bool IsKeyPressed(Key key)
@@ -90,7 +95,10 @@ public sealed partial class Window
     {
         EnsureOpen();
         if ((uint)cursor > (uint)MouseCursor.NotAllowed)
+        {
             throw new ArgumentOutOfRangeException(nameof(cursor));
+        }
+
         NativeMethods.SetMouseCursor((int)cursor);
     }
 
@@ -137,7 +145,10 @@ public sealed partial class Window
     public (int Id, Vector2 Position) GetTouch(int index)
     {
         if ((uint)index >= (uint)TouchCount)
+        {
             throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
         return (NativeMethods.GetTouchPointId(index), NativeMethods.GetTouchPosition(index));
     }
 
@@ -172,7 +183,10 @@ public sealed partial class Window
     public float GetGamepadAxis(int gamepad, GamepadAxis axis)
     {
         if ((uint)axis > (uint)GamepadAxis.RightTrigger || (int)axis >= GetGamepadAxisCount(gamepad))
+        {
             throw new ArgumentOutOfRangeException(nameof(axis));
+        }
+
         return NativeMethods.GetGamepadAxisMovement(gamepad, (int)axis);
     }
 
@@ -180,18 +194,29 @@ public sealed partial class Window
     {
         EnsureOpen();
         fixed (byte* value = Utf8.Encode(mappings))
+        {
             return NativeMethods.SetGamepadMappings(value);
+        }
     }
 
     public void SetGamepadVibration(int gamepad, float leftMotor, float rightMotor, float seconds)
     {
         CheckGamepad(gamepad);
         if (!(leftMotor >= 0 && leftMotor <= 1))
+        {
             throw new ArgumentOutOfRangeException(nameof(leftMotor));
+        }
+
         if (!(rightMotor >= 0 && rightMotor <= 1))
+        {
             throw new ArgumentOutOfRangeException(nameof(rightMotor));
+        }
+
         if (!float.IsFinite(seconds) || seconds < 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(seconds));
+        }
+
         NativeMethods.SetGamepadVibration(gamepad, leftMotor, rightMotor, seconds);
     }
 
@@ -227,8 +252,13 @@ public sealed partial class Window
     private void CheckGamepad(int gamepad, GamepadButton button = GamepadButton.Unknown)
     {
         if (!IsGamepadAvailable(gamepad))
+        {
             throw new InvalidOperationException("Gamepad unavailable.");
+        }
+
         if ((uint)button > (uint)GamepadButton.RightThumb)
+        {
             throw new ArgumentOutOfRangeException(nameof(button));
+        }
     }
 }

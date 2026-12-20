@@ -15,7 +15,11 @@ public sealed unsafe class Music : IDisposable
     {
         if (!NativeMethods.IsMusicValid(music) || !NativeMethods.IsAudioStreamValid(music.stream))
         {
-            if (music.ctxData != null || music.stream.buffer != null) NativeMethods.UnloadMusicStream(music);
+            if (music.ctxData != null || music.stream.buffer != null)
+            {
+                NativeMethods.UnloadMusicStream(music);
+            }
+
             throw new InvalidDataException("Could not open the music stream.");
         }
         _device = device;
@@ -41,7 +45,9 @@ public sealed unsafe class Music : IDisposable
         CheckCodec(Path.GetExtension(path));
         device.EnsureOpen();
         fixed (byte* name = Utf8.Encode(path))
+        {
             return new Music(device, NativeMethods.LoadMusicStream(name));
+        }
     }
 
     public static Music Load(AudioDevice device, ReadOnlySpan<byte> encoded, string fileType)
@@ -49,16 +55,26 @@ public sealed unsafe class Music : IDisposable
         ArgumentNullException.ThrowIfNull(device);
         ArgumentException.ThrowIfNullOrEmpty(fileType);
         CheckCodec(fileType);
-        if (encoded.IsEmpty) throw new ArgumentException("Expected encoded audio.", nameof(encoded));
+        if (encoded.IsEmpty)
+        {
+            throw new ArgumentException("Expected encoded audio.", nameof(encoded));
+        }
+
         device.EnsureOpen();
         // Decoders can read the input until UnloadMusicStream returns.
         var copy = (byte*)NativeMethods.MemAlloc((uint)encoded.Length);
-        if (copy == null) throw new OutOfMemoryException();
+        if (copy == null)
+        {
+            throw new OutOfMemoryException();
+        }
+
         try
         {
             encoded.CopyTo(new Span<byte>(copy, encoded.Length));
             fixed (byte* type = Utf8.Encode(fileType))
+            {
                 return new Music(device, NativeMethods.LoadMusicStreamFromMemory(type, copy, encoded.Length), copy);
+            }
         }
         catch
         {
@@ -70,7 +86,9 @@ public sealed unsafe class Music : IDisposable
     private static void CheckCodec(string type)
     {
         if (type.Equals(".flac", StringComparison.OrdinalIgnoreCase))
+        {
             throw new NotSupportedException("FLAC music streams cannot be released safely on raylib 6.0.");
+        }
     }
 
     public bool Looping
@@ -94,16 +112,27 @@ public sealed unsafe class Music : IDisposable
     public void Seek(float seconds)
     {
         if (!float.IsFinite(seconds) || seconds < 0 || seconds > DurationSeconds)
+        {
             throw new ArgumentOutOfRangeException(nameof(seconds));
+        }
+
         NativeMethods.SeekMusicStream(Native, seconds);
     }
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         _device.EnsureOpen();
         NativeMethods.UnloadMusicStream(_music);
-        if (_encoded != null) NativeMethods.MemFree(_encoded);
+        if (_encoded != null)
+        {
+            NativeMethods.MemFree(_encoded);
+        }
+
         _disposed = true;
         _device.Untrack(this);
     }

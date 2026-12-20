@@ -31,24 +31,44 @@ public static class CallbackChecks
             {
                 RayLog.SetLevel(LogLevel.Info);
                 RayLog.Write(LogLevel.Warning, "load 50% ✓ %s %n");
-                if (calls != 1 || message != "load 50% ✓ %s %n") throw new Exception("Log format changed.");
+                if (calls != 1 || message != "load 50% ✓ %s %n")
+                {
+                    throw new Exception("Log format changed.");
+                }
             }
             var data = Files.ReadAllBytes("virtual.bin");
-            if (!data.AsSpan().SequenceEqual((ReadOnlySpan<byte>)[0, 44, 255])) throw new Exception("Bad callback data.");
+            if (!data.AsSpan().SequenceEqual((ReadOnlySpan<byte>)[0, 44, 255]))
+            {
+                throw new Exception("Bad callback data.");
+            }
+
             Files.WriteAllBytes("virtual.bin", data);
             var text = Files.ReadAllText("virtual.txt");
-            if (text != "hello ✓") throw new Exception("Bad callback text.");
+            if (text != "hello ✓")
+            {
+                throw new Exception("Bad callback text.");
+            }
+
             Files.WriteAllText("virtual.txt", text);
-            if (registration.LastError != null) throw registration.LastError;
+            if (registration.LastError != null)
+            {
+                throw registration.LastError;
+            }
+
             try { Files.ReadAllText("missing.txt"); }
             catch (IOException) { }
             if (registration.LastError is not IOException { Message: "bad path" })
+            {
                 throw new Exception("Callback failure escaped or was lost.");
+            }
         }
         if (canLog)
         {
             RayLog.Write(LogLevel.Warning, "detached");
-            if (calls != 1) throw new Exception("Handler remained installed.");
+            if (calls != 1)
+            {
+                throw new Exception("Handler remained installed.");
+            }
         }
         Console.WriteLine("File callbacks, handler failures and callback detachment passed.");
     }

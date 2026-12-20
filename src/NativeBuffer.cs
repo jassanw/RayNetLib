@@ -20,7 +20,10 @@ public sealed unsafe class NativeBuffer : IDisposable
         if (length != 0)
         {
             _data = (byte*)NativeMethods.MemAlloc((uint)length);
-            if (_data == null) throw new OutOfMemoryException();
+            if (_data == null)
+            {
+                throw new OutOfMemoryException();
+            }
         }
         _length = length;
     }
@@ -95,8 +98,16 @@ public sealed unsafe class NativeBuffer : IDisposable
         lock (_gate)
         {
             EnsureIdle();
-            if (_storage != Storage.Resizable) throw new InvalidOperationException("File data cannot be resized.");
-            if (_length == length) return;
+            if (_storage != Storage.Resizable)
+            {
+                throw new InvalidOperationException("File data cannot be resized.");
+            }
+
+            if (_length == length)
+            {
+                return;
+            }
+
             if (length == 0)
             {
                 NativeMethods.MemFree(_data);
@@ -105,9 +116,16 @@ public sealed unsafe class NativeBuffer : IDisposable
             else
             {
                 var next = (byte*)NativeMethods.MemRealloc(_data, (uint)length);
-                if (next == null) throw new OutOfMemoryException();
+                if (next == null)
+                {
+                    throw new OutOfMemoryException();
+                }
+
                 if (length > _length)
+                {
                     new Span<byte>(next + _length, length - _length).Clear();
+                }
+
                 _data = next;
             }
             _length = length;
@@ -117,14 +135,21 @@ public sealed unsafe class NativeBuffer : IDisposable
     private void EnsureIdle()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_borrowed) throw new InvalidOperationException("The buffer is in use.");
+        if (_borrowed)
+        {
+            throw new InvalidOperationException("The buffer is in use.");
+        }
     }
 
     public void Dispose()
     {
         lock (_gate)
         {
-            if (_disposed) return;
+            if (_disposed)
+            {
+                return;
+            }
+
             EnsureIdle();
             Release();
             GC.SuppressFinalize(this);
@@ -134,9 +159,20 @@ public sealed unsafe class NativeBuffer : IDisposable
     private void Release()
     {
         _disposed = true;
-        if (_data == null) return;
-        if (_storage == Storage.NativeFile) NativeMethods.UnloadFileData(_data);
-        else NativeMethods.MemFree(_data);
+        if (_data == null)
+        {
+            return;
+        }
+
+        if (_storage == Storage.NativeFile)
+        {
+            NativeMethods.UnloadFileData(_data);
+        }
+        else
+        {
+            NativeMethods.MemFree(_data);
+        }
+
         _data = null;
     }
 

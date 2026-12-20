@@ -1,5 +1,15 @@
 # Roadmap
 
+## 1.1 performance
+
+Check results against raylib and preserve the 1.0.0 API. [Compare time and managed allocations](docs/Performance.md) with the published package.
+
+- [x] **2D cameras.** Project and unproject points without building a full matrix for each call.
+- [x] **Line intersections.** Test segments in C# while preserving raylib's endpoint and parallel-line rules.
+- [ ] **SIMD image processing.** Profile the remaining image operations. Check vectorized results against scalar output, including partial rows and alpha.
+- [ ] **Batch geometry.** Evaluate span-based intersection queries and reuse one camera transform across many points.
+- [ ] **Rendering benchmarks.** Measure sprites, text and texture uploads. Separate CPU submission time from frame latency and GPU work.
+
 ## Verify the remaining desktop operations
 
 The [raylib to C# mapping](docs/implementation.csv) lists the public operation for each raylib 6.0 function. Filter for an empty `fixture` to find operations without a recorded consumer test.

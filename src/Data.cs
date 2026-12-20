@@ -11,14 +11,21 @@ public static class Data
     {
         using var output = new MemoryStream();
         using (var compressor = new DeflateStream(output, CompressionLevel.Optimal, leaveOpen: true))
+        {
             compressor.Write(data);
+        }
+
         return output.ToArray();
     }
 
     public static unsafe byte[] Decompress(ReadOnlySpan<byte> compressed, int maxBytes = 64 * 1024 * 1024)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
-        if (compressed.IsEmpty) throw new InvalidDataException("Expected a DEFLATE stream.");
+        if (compressed.IsEmpty)
+        {
+            throw new InvalidDataException("Expected a DEFLATE stream.");
+        }
+
         fixed (byte* p = compressed)
         {
             using var input = new UnmanagedMemoryStream(p, compressed.Length);
@@ -29,7 +36,10 @@ public static class Data
             while ((count = decoder.Read(chunk)) != 0)
             {
                 if (count > maxBytes - output.Length)
+                {
                     throw new InvalidDataException("The decompressed data exceeds the configured limit.");
+                }
+
                 output.Write(chunk[..count]);
             }
             return output.ToArray();
@@ -42,7 +52,9 @@ public static class Data
     public static unsafe uint Crc32(ReadOnlySpan<byte> data)
     {
         fixed (byte* bytes = data)
+        {
             return NativeMethods.ComputeCRC32(bytes, data.Length);
+        }
     }
 
     public static int Md5(ReadOnlySpan<byte> data, Span<byte> digest) => MD5.HashData(data, digest);
@@ -65,7 +77,11 @@ public static class RayRandom
     {
         Validate(min, max);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(destination.Length, max - min + 1);
-        if (destination.IsEmpty) return;
+        if (destination.IsEmpty)
+        {
+            return;
+        }
+
         if (min == max)
         {
             destination[0] = min;
@@ -74,7 +90,11 @@ public static class RayRandom
 
         _ = checked(destination.Length * sizeof(int));
         var values = NativeMethods.LoadRandomSequence((uint)destination.Length, min, max);
-        if (values == null) throw new InvalidOperationException("Could not create the sequence.");
+        if (values == null)
+        {
+            throw new InvalidOperationException("Could not create the sequence.");
+        }
+
         try { new ReadOnlySpan<int>(values, destination.Length).CopyTo(destination); }
         finally { NativeMethods.UnloadRandomSequence(values); }
     }
@@ -83,6 +103,8 @@ public static class RayRandom
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(max, min);
         if ((long)max - min >= int.MaxValue)
+        {
             throw new ArgumentOutOfRangeException(nameof(max), "The range exceeds raylib's signed integer limit.");
+        }
     }
 }

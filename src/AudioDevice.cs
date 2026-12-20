@@ -14,13 +14,17 @@ public sealed class AudioDevice : IDisposable
     public AudioDevice()
     {
         if (Interlocked.CompareExchange(ref s_active, this, null) != null)
+        {
             throw new InvalidOperationException("An audio device is already open.");
+        }
 
         try
         {
             NativeMethods.InitAudioDevice();
             if (!NativeMethods.IsAudioDeviceReady())
+            {
                 throw new InvalidOperationException("The audio device is unavailable.");
+            }
         }
         catch
         {
@@ -60,13 +64,20 @@ public sealed class AudioDevice : IDisposable
     internal void EnsureOpen()
     {
         if (_threadId != Environment.CurrentManagedThreadId)
+        {
             throw new InvalidOperationException("Control audio resources from the thread that opened the device.");
+        }
+
         ObjectDisposedException.ThrowIf(_disposed, this);
     }
 
     public void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
+
         EnsureOpen();
         _resources.DisposeAll();
         NativeMethods.SetAudioStreamBufferSizeDefault(0);
