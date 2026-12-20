@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish both packages from tag v1.0.0 after verification and environment approval
+        description: Publish RayNetLib 1.1.0 from tag v1.1.0 after verification and environment approval
         type: boolean
         default: false
       custom:
@@ -87,7 +87,16 @@ jobs:
           dotnet run --file tools/PackNative.cs -- --local
       - if: ${{ !inputs.custom }}
         run: dotnet run --file tools/PackNative.cs
-      - run: dotnet pack RayNetLib.cs -c Release -o native/feed -p:TreatWarningsAsErrors=true
+      - if: inputs.custom
+        run: dotnet pack RayNetLib.cs -c Release -o native/feed -p:TreatWarningsAsErrors=true
+      - name: Pack and check the public API against RayNetLib 1.0.0
+        if: ${{ !inputs.custom }}
+        run: |
+          curl -fsSL https://api.nuget.org/v3-flatcontainer/raynetlib/1.0.0/raynetlib.1.0.0.nupkg -o baseline.nupkg
+          echo "3c33b65c2fcea8ea06b50fe7aa99c20a546129ecb6e14f22884475b6ad567f23  baseline.nupkg" | sha256sum --check
+          dotnet pack RayNetLib.cs -c Release -o native/feed -p:TreatWarningsAsErrors=true \
+            -p:EnablePackageValidation=true -p:PackageValidationBaselinePath="$PWD/baseline.nupkg" \
+            -p:ApiCompatEnableRuleCannotChangeParameterName=true
       - if: ${{ !inputs.custom }}
         run: dotnet run --file tools/CheckRelease.cs -c Release
       - run: dotnet run --file tests/Generator.cs
@@ -177,7 +186,7 @@ jobs:
     if: >-
       !cancelled() && needs.pack.result == 'success' && needs.verify.result == 'success' &&
       github.event_name == 'workflow_dispatch' && inputs.publish && !inputs.custom &&
-      github.repository == 'jassanw/RayNetLib' && github.ref == 'refs/tags/v1.0.0'
+      github.repository == 'jassanw/RayNetLib' && github.ref == 'refs/tags/v1.1.0'
     runs-on: ubuntu-24.04
     environment: nuget
     concurrency: nuget-release
@@ -196,9 +205,8 @@ jobs:
         id: login
         with:
           user: ${{ secrets.NUGET_USER }}
-      - name: Publish the verified packages
+      - name: Publish the verified managed package
         env:
           NUGET_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
-          dotnet nuget push packages/RayNetLib.Native.6.0.0.nupkg --api-key "$NUGET_KEY" --source https://api.nuget.org/v3/index.json
-          dotnet nuget push packages/RayNetLib.1.0.0.nupkg --api-key "$NUGET_KEY" --source https://api.nuget.org/v3/index.json
+          dotnet nuget push packages/RayNetLib.1.1.0.nupkg --api-key "$NUGET_KEY" --source https://api.nuget.org/v3/index.json

@@ -10,10 +10,10 @@ const string repository = "https://github.com/jassanw/RayNetLib";
 const string upstream = "eng/raylib/6.0/LICENSE";
 const string notices = "native/THIRD-PARTY-NOTICES.txt";
 string feed = args.Length == 0 ? "native/feed" : args.Single();
-string[] packages = ["RayNetLib.1.0.0.nupkg", "RayNetLib.Native.6.0.0.nupkg"];
+string[] packages = ["RayNetLib.1.1.0.nupkg", "RayNetLib.Native.6.0.0.nupkg"];
 if (!Directory.GetFiles(feed, "*.nupkg").Select(Path.GetFileName).Order().SequenceEqual(packages.Order()))
 {
-    throw new InvalidDataException("Expected only the managed 1.0.0 and official native 6.0.0 packages.");
+    throw new InvalidDataException("Expected only the managed 1.1.0 and official native 6.0.0 packages.");
 }
 
 foreach (string package in packages)
@@ -26,7 +26,7 @@ foreach (string package in packages)
     var metadata = XDocument.Load(manifest).Descendants().Single(x => x.Name.LocalName == "metadata");
     XElement Field(string key) => metadata.Elements().Single(e => e.Name.LocalName == key);
     var license = Field("license");
-    if (Field("id").Value != name || Field("version").Value != (managed ? "1.0.0" : "6.0.0") ||
+    if (Field("id").Value != name || Field("version").Value != (managed ? "1.1.0" : "6.0.0") ||
         (string?)Field("repository").Attribute("url") != repository || Field("projectUrl").Value != repository ||
         (string?)license.Attribute("type") != (managed ? "expression" : "file") ||
         license.Value != (managed ? "MIT" : "LICENSE") || Field("readme").Value != "README.md")

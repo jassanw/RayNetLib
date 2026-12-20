@@ -7,7 +7,9 @@
 #:property PackAsTool=false
 #:property IsPackable=true
 #:property PackageId=RayNetLib
-#:property Version=1.0.0
+#:property Version=1.1.0
+#:property AssemblyVersion=1.0.0.0
+#:property FileVersion=1.1.0.0
 #:property Description="C# bindings for raylib with scoped drawing, span-based geometry and System.Numerics vectors."
 #:property PackageTags="raylib graphics gamedev game-development audio 2d 3d"
 #:property Authors="jassanw"

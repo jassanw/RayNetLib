@@ -7,7 +7,7 @@ RayNetLib is a C#-first wrapper for [raylib 6.0](https://github.com/raysan5/rayl
 For a `.csproj` project, run this command with both packages available from your NuGet sources. To try the library from a checkout, [build from source](#build-from-source).
 
 ```sh
-dotnet package add RayNetLib --version 1.0.0
+dotnet package add RayNetLib --version 1.1.0
 ```
 
 NuGet installs [RayNetLib.Native 6.0.0](docs/Native.md) automatically. It supplies the official raylib binaries for Windows x86, x64 and Arm64, Linux x64 and Arm64, and macOS x64 and Arm64. Linux needs glibc 2.38+ and `libX11.so.6`. Drawing requires OpenGL and a display.
@@ -17,7 +17,7 @@ NuGet installs [RayNetLib.Native 6.0.0](docs/Native.md) automatically. It suppli
 For a file-based app, save this as `Game.cs` and run `dotnet run --file Game.cs`. In a project that already references RayNetLib, omit the `#:package` line.
 
 ```csharp
-#:package RayNetLib@1.0.0
+#:package RayNetLib@1.1.0
 
 using System;
 using System.Numerics;

@@ -5,7 +5,7 @@
 #:include GeometryChecks.cs
 #:include BatchChecks.cs
 #:include BulkChecks.cs
-#:package RayNetLib@1.0.0
+#:package RayNetLib@1.1.0
 #:include MediaChecks.cs
 #:include CallbackChecks.cs
 #:include AnimationChecks.cs

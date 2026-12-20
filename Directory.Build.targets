@@ -6,7 +6,7 @@
     <_LocalNative>$([System.IO.Directory]::GetFiles('$(MSBuildThisFileDirectory)native/feed', 'RayNetLib.Native.6.0.0-local.*.nupkg'))</_LocalNative>
   </PropertyGroup>
   <PropertyGroup Condition="'$(_LocalNative)' != ''">
-    <_LocalVersion>$([System.IO.Path]::GetFileNameWithoutExtension('$(_LocalNative)').Replace('RayNetLib.Native.6.0.0-', '1.0.0-'))</_LocalVersion>
+    <_LocalVersion>$([System.IO.Path]::GetFileNameWithoutExtension('$(_LocalNative)').Replace('RayNetLib.Native.6.0.0-', '1.1.0-'))</_LocalVersion>
     <PackageVersion Condition="'$(MSBuildProjectName)' == 'RayNetLib.cs'">$(_LocalVersion)</PackageVersion>
   </PropertyGroup>
   <ItemGroup Condition="'$(_LocalNative)' != ''">
