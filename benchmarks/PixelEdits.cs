@@ -129,6 +129,10 @@ unsafe void RunBulk()
         Test("tint", () => Native.ImageColorTint(ref baseline, Unsafe.BitCast<Color, uint>(tint)), () => image.Tint(tint));
         Test("brightness", () => Native.ImageColorBrightness(ref baseline, -3), () => image.AdjustBrightness(-3));
         Test("premultiply", () => Native.ImageAlphaPremultiply(ref baseline), image.AlphaPremultiply);
+        Color paint = new(36, 221, 17, 48);
+        uint packed = Unsafe.BitCast<Color, uint>(paint);
+        Test("alphaClear", () => Native.ImageAlphaClear(ref baseline, packed, 0.5f), () => image.AlphaClear(paint, 0.5f));
+        Test("flipHorizontal", () => Native.ImageFlipHorizontal(ref baseline), image.FlipHorizontal);
     }
     finally { Native.UnloadImage(baseline); }
 }
@@ -247,4 +251,12 @@ internal static unsafe partial class Native
     [LibraryImport("raylib")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial void ImageAlphaPremultiply(ref Raw image);
+
+    [LibraryImport("raylib")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void ImageAlphaClear(ref Raw image, uint color, float threshold);
+
+    [LibraryImport("raylib")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial void ImageFlipHorizontal(ref Raw image);
 }

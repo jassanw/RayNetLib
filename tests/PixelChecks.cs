@@ -35,6 +35,7 @@ public static class PixelChecks
         CheckGenerators();
         CheckEdits();
         CheckPixelTransforms();
+        CheckAlphaThresholds();
         CheckScopedEdits();
         CheckBulkColors();
         CheckPainting();
@@ -60,6 +61,8 @@ public static class PixelChecks
             Throws<InvalidOperationException>(image.Dispose);
             Throws<InvalidOperationException>(() => image.Resize(2, 1));
             Throws<InvalidOperationException>(() => image.ConvertTo(PixelFormat.Grayscale));
+            Throws<InvalidOperationException>(image.FlipHorizontal);
+            Throws<InvalidOperationException>(() => image.AlphaClear(Blue, 0.5f));
             Throws<InvalidOperationException>(() => image.EditRgba(static _ => { }));
             Task.Run(() =>
             {
@@ -281,6 +284,36 @@ public static class PixelChecks
         Check(mip.Mipmaps == 4);
     }
 
+    private static void CheckAlphaThresholds()
+    {
+        var input = new Color[257];
+        var actual = new Color[input.Length];
+        for (int i = 0; i < input.Length; i++)
+        {
+            input[i] = new Color((byte)i, 17, 219, (byte)i);
+        }
+
+        using var image = Image.Solid(input.Length, 1, default);
+        Action<Span<Color>> reset = pixels => input.CopyTo(pixels);
+        for (int cutoff = 0; cutoff <= 255; cutoff++)
+        {
+            var replacement = new Color(39, 90, 42, (byte)(255 - cutoff));
+            image.EditRgba(reset);
+            image.AlphaClear(replacement, cutoff / 255f);
+            image.CopyColorsTo(actual);
+            for (int i = 0; i < input.Length; i++)
+            {
+                Check(actual[i] == (input[i].A <= cutoff ? replacement : input[i]));
+            }
+        }
+
+        using var gray = Image.Solid(3, 1, new Color(255, 255, 255, 127));
+        gray.ConvertTo(PixelFormat.GrayAlpha);
+        gray.AlphaClear(new Color(51, 51, 51, 201), 0.5f);
+        Check(gray.Format == PixelFormat.GrayAlpha && gray[0, 0] == new Color(51, 51, 51, 201));
+        Console.WriteLine("All 256 RGBA alpha cutoffs and gray-alpha fallback passed.");
+    }
+
     private static void CheckPixelTransforms()
     {
         Color match = new(12, 34, 56, 0);
@@ -312,6 +345,22 @@ public static class PixelChecks
             image.Invert();
             image.CopyColorsTo(actual);
             Check(actual[..count].SequenceEqual(original[..count]));
+            image.FlipHorizontal();
+            image.CopyColorsTo(actual);
+            for (int i = 0; i < count; i++)
+            {
+                int row = i / width * width;
+                Check(actual[i] == original[row + width - 1 - i % width]);
+            }
+            image.FlipHorizontal();
+            image.AlphaClear(replacement, 0.5f);
+            image.CopyColorsTo(actual);
+            for (int i = 0; i < count; i++)
+            {
+                Check(actual[i] == (original[i].A <= 127 ? replacement : original[i]));
+                image[i % width, i / width] = original[i];
+            }
+
             image.ReplaceColor(match, replacement);
             image.CopyColorsTo(actual);
             for (int i = 0; i < count; i++)
@@ -328,10 +377,15 @@ public static class PixelChecks
         Check(rgb.Format == PixelFormat.R8G8B8 && rgb[0, 0] == new Color(0, 255, 255));
         rgb.ReplaceColor(new Color(0, 255, 255), Blue);
         Check(rgb.Format == PixelFormat.R8G8B8 && rgb[2, 0] == Blue);
+        rgb[0, 0] = Red;
+        rgb.FlipHorizontal();
+        Check(rgb.Format == PixelFormat.R8G8B8 && rgb[2, 0] == Red && rgb[0, 0] == Blue);
 
         using var batch = Image.Solid(17, 13, Red);
         void Edit()
         {
+            batch.AlphaClear(Blue, 0.5f);
+            batch.FlipHorizontal();
             batch.Invert();
             batch.ReplaceColor(new Color(0, 255, 255), Red);
         }
@@ -345,9 +399,13 @@ public static class PixelChecks
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         Check(bytes == 0 && batch[16, 12] == Red);
         batch.GenerateMipmaps();
+        Throws<InvalidOperationException>(batch.FlipHorizontal);
+        Throws<InvalidOperationException>(() => batch.AlphaClear(Blue, 0.5f));
         Throws<InvalidOperationException>(batch.Invert);
         Throws<InvalidOperationException>(() => batch.ReplaceColor(Red, Blue));
         batch.Dispose();
+        Throws<ObjectDisposedException>(batch.FlipHorizontal);
+        Throws<ObjectDisposedException>(() => batch.AlphaClear(Blue, 0.5f));
         Throws<ObjectDisposedException>(batch.Invert);
         Throws<ObjectDisposedException>(() => batch.ReplaceColor(Red, Blue));
         Console.WriteLine($"RGBA inversion and replacement passed. 1,000 warmed pairs allocated {bytes} managed bytes.");

@@ -24,7 +24,9 @@ Use the span only inside the callback. Writes persist even if the callback throw
 While it runs, attempts to resize, dispose of, or otherwise modify the image throw `InvalidOperationException`.
 Synchronize access if you share the image across threads.
 
-For whole-image edits, use `Tint`, `AdjustBrightness`, or `AlphaPremultiply` directly.
+For whole-image edits, call `Tint`, `AdjustBrightness`, `AlphaPremultiply`, `AlphaClear` or `FlipHorizontal` directly. These operations edit RGBA8 pixels in place.
+
+`AlphaClear` replaces the entire pixel when its alpha is at or below the threshold. For example, `image.AlphaClear(Color.Black, 0.5f)` replaces pixels with alpha values from 0 through 127 with opaque black.
 
 ## Upload part of a wider surface
 

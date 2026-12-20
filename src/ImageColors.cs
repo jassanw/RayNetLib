@@ -6,6 +6,27 @@ namespace RayNetLib;
 
 public sealed unsafe partial class Image
 {
+    private static void ClearAlphaVectorized(Span<uint> pixels, Color color, int cutoff)
+    {
+        var limit = Vector128.Create(cutoff);
+        var replacement = Vector128.Create(Unsafe.BitCast<Color, uint>(color));
+        int last = pixels.Length - Vector128<uint>.Count;
+        for (int i = 0; i < last; i += Vector128<uint>.Count)
+        {
+            Apply(pixels[i..]);
+        }
+
+        // The final vector can overlap because clearing a pixel twice gives the same result.
+        Apply(pixels[last..]);
+
+        void Apply(Span<uint> block)
+        {
+            var values = Vector128.Create<uint>(block);
+            var mask = Vector128.LessThanOrEqual((values >> 24).AsInt32(), limit);
+            Vector128.ConditionalSelect(mask.AsUInt32(), replacement, values).CopyTo(block);
+        }
+    }
+
     private static Vector128<ushort> ScaleChannels(Vector128<ushort> channels, Vector128<ushort> factors)
     {
         // Exact floor(product / 255) for byte products, including 255 * 255.

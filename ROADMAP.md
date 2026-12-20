@@ -6,7 +6,7 @@ Check results against raylib and preserve the 1.0.0 API. [Compare time and manag
 
 - [x] **2D cameras.** Project and unproject points without building a full matrix for each call.
 - [x] **Line intersections.** Test segments in C# while preserving raylib's endpoint and parallel-line rules.
-- [ ] **SIMD image processing.** Profile the remaining image operations. Check vectorized results against scalar output, including partial rows and alpha.
+- [x] **SIMD image processing.** Speed up [RGBA8 alpha clearing and horizontal flips](docs/PixelEdits.md). Check odd row widths and every alpha cutoff against scalar results.
 - [ ] **Batch geometry.** Evaluate span-based intersection queries and reuse one camera transform across many points.
 - [ ] **Rendering benchmarks.** Measure sprites, text and texture uploads. Separate CPU submission time from frame latency and GPU work.
 

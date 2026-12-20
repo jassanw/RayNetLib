@@ -557,9 +557,32 @@ public sealed unsafe partial class Image : IDisposable
     public void AlphaClear(Color color, float threshold)
     {
         using var mutation = new Mutation(this);
-        fixed (N.Image* image = &Editable)
+        ref var data = ref Editable;
+        if (data.format != (int)PixelFormat.R8G8B8A8 || threshold is not (>= 0 and <= 1))
         {
-            NativeMethods.ImageAlphaClear(image, color, threshold);
+            fixed (N.Image* image = &data)
+            {
+                NativeMethods.ImageAlphaClear(image, color, threshold);
+            }
+
+            return;
+        }
+
+        int cutoff = (int)(threshold * 255f);
+        var pixels = new Span<Color>(data.data, checked(data.width * data.height));
+        if (Vector128.IsHardwareAccelerated && BitConverter.IsLittleEndian &&
+            pixels.Length >= Vector128<uint>.Count)
+        {
+            ClearAlphaVectorized(MemoryMarshal.Cast<Color, uint>(pixels), color, cutoff);
+            return;
+        }
+
+        foreach (ref var pixel in pixels)
+        {
+            if (pixel.A <= cutoff)
+            {
+                pixel = color;
+            }
         }
     }
 
@@ -615,7 +638,19 @@ public sealed unsafe partial class Image : IDisposable
     public void FlipHorizontal()
     {
         using var mutation = new Mutation(this);
-        fixed (N.Image* image = &Editable)
+        ref var data = ref Editable;
+        if (data.format == (int)PixelFormat.R8G8B8A8)
+        {
+            var pixels = new Span<uint>(data.data, checked(data.width * data.height));
+            for (int start = 0; start < pixels.Length; start += data.width)
+            {
+                pixels.Slice(start, data.width).Reverse();
+            }
+
+            return;
+        }
+
+        fixed (N.Image* image = &data)
         {
             NativeMethods.ImageFlipHorizontal(image);
         }
