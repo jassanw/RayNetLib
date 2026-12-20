@@ -143,3 +143,27 @@ These are proposed regression budgets. See the [release audit](docs/ReleaseAudit
 - [x] Verify the generated inventory, API compatibility and reproduction from a clean checkout. Pack with `dotnet pack RayNetLib.cs -c Release -o artifacts` and install in a fresh consumer. Inspect the package for accidental managed binding dependencies.
 - [ ] Check exports, ABI probes and real consumers per promised runtime. Start with Windows x64, then Windows x86, Linux x64 and macOS x64/Arm64. Track Native AOT and browser support as separate claims that require published consumer runs. Evaluate an independent native package only if platform coverage, required build flags or shims justify it.
 - [x] Publish the three coverage counts, platform gaps, allocation results and API examples in the repository. Require zero unassigned entries and zero unreviewed exceptions. Keep the release labeled partial while any claimed behavior lacks evidence.
+
+## Native distribution and performance
+
+Keep .NET 11 and C# 15 as the shipping target. Use the public API and package at `a8bdef9` as the compatibility baseline. Keep the native binaries identical across managed performance comparisons. Document the runtime, inputs, expected output, allocations and spread. Accept a throughput change only if it repeats outside the noise across at least five alternating pairs. A reduction in measured allocations with identical behavior can stand on its own. Retain the existing 5% regression investigation threshold.
+
+| Milestone | Deliverable | Acceptance |
+| --- | --- | --- |
+| M1 | Build pinned raylib 6.0 for win-x64 and win-x86, distribute it through RayNetLib.Native and remove the Raylib-cs dependency | Check exports and ABI. Install the two packages in a fresh cache, compare the managed API and run the window and muted mixer scenarios. |
+| M2 | Add linux-x64, osx-x64 and osx-arm64, automate per-host builds and assemble one five-runtime package | Each matching host must load the packaged library, pass the C probe and run the headless consumer. Prevent promotion of incomplete packages. |
+
+Preserve upstream codec defaults and automatic frame control. M3 and FLAC changes are outside these milestones.
+
+| ID | Work | Decision evidence |
+| --- | --- | --- |
+| P01 | Audit allocations and unnecessary copies in hot paths | Identify the allocating call, count bytes on its executing thread and check output before and after. |
+| P02 | Compare .NET 10 and .NET 11 | Build the same workload against both targets and pin the native library. |
+| P03 | Inspect JIT output | Capture disassembly for representative calls and identify the code actually executed. |
+| P04 | Evaluate selective GC transition suppression | Review one bounded leaf in the pinned C source. Compare normal and suppressed imports in isolation before changing the generator. |
+| P05 | Reduce UTF-8 conversion costs | Check short and long inputs, Unicode, null termination and the original text API. |
+| P06 | Evaluate SIMD for bulk pixels and geometry | Compare scalar and vector paths, including tails, on supported CPUs and keep the fallback. |
+| P07 | Review ownership and unsafe boundaries | Trace allocation, borrowing, transfer, failure and disposal through public lifetime tests. |
+| P08 | Evaluate C# memory safety preview | Run an isolated compiler experiment. Keep preview requirements out of the NuGet library. |
+| P09 | Verify Native AOT | Publish and execute a trimmed consumer. Record tested RIDs and diagnostics. |
+| P10 | Compare Raylib-cs and Hexa.NET.Raylib | Run equivalent public operations in separate processes. Record package versions, native hashes and output checks. |
