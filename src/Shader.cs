@@ -41,12 +41,16 @@ public sealed unsafe class Shader : IDisposable
 
     public int Uniform(string name)
     {
-        fixed (byte* text = Utf8.Encode(name)) return NativeMethods.GetShaderLocation(Native, text);
+        ArgumentNullException.ThrowIfNull(name);
+        using var buffer = new TextBuffer(name, stackalloc byte[256]);
+        fixed (byte* text = buffer.Bytes) return NativeMethods.GetShaderLocation(Native, text);
     }
 
     public int Attribute(string name)
     {
-        fixed (byte* text = Utf8.Encode(name)) return NativeMethods.GetShaderLocationAttrib(Native, text);
+        ArgumentNullException.ThrowIfNull(name);
+        using var buffer = new TextBuffer(name, stackalloc byte[256]);
+        fixed (byte* text = buffer.Bytes) return NativeMethods.GetShaderLocationAttrib(Native, text);
     }
 
     public void Set(int location, Matrix4x4 value) =>

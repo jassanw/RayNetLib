@@ -95,7 +95,8 @@ public static unsafe class Text
     public static string[] Lines(string text)
     {
         if (text.Length == 0) return [];
-        fixed (byte* input = Utf8.Encode(text))
+        using var buffer = new TextBuffer(text, stackalloc byte[256]);
+        fixed (byte* input = buffer.Bytes)
         {
             int count;
             byte** lines = NativeMethods.LoadTextLines(input, &count);
