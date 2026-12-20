@@ -2,7 +2,7 @@
 
 A C# developer should be able to use every public capability in [raylib.h](https://github.com/raysan5/raylib/blob/dbc56a87da87d973a9c5baa4e7438a9d20121d28/src/raylib.h) from a .NET 11 NuGet package. Generate internal declarations from upstream metadata. Design the public C# 15 API by hand around ownership, spans, value types and scoped drawing.
 
-**R01 through R16 are implemented. The release is still an alpha.** The [operation map](docs/implementation.csv) covers all 600 names with 538 native call paths and 62 explicit adapters. The [release audit](docs/ReleaseAudit.md) records consumer scenarios for 265 symbols. The other 335 have no recorded scenario. The map distinguishes the native declarations, C# operations and observed behavior.
+**R01 through R16 are implemented. The release is still an alpha.** The [operation map](docs/implementation.csv) covers all 600 names with 538 native call paths and 62 explicit adapters. The [release audit](docs/ReleaseAudit.md) records consumer scenarios for 581 symbols. The other 19 have no recorded scenario. The map distinguishes the native declarations, C# operations and observed behavior.
 
 **R17 remains open for additional runtime and behavioral verification.** The [function inventory](docs/raylib-6.0-coverage.csv) assigns all 600 functions to work items. The [maintainer guide](eng/raylib/README.md) explains regeneration, ABI checks and auditing.
 
@@ -131,7 +131,7 @@ For device-dependent checks record the actual hardware or simulator and its limi
 
 ## Performance and release criteria
 
-These are proposed regression budgets. Only the current polygon and short drawing checks have a measured zero-allocation baseline on Windows x64.
+These are proposed regression budgets. See the [release audit](docs/ReleaseAudit.md) for measured workloads and outstanding checks.
 
 - **Managed memory.** Keep the five warmed batches in `tests/Checks.cs`. Require zero calling-thread bytes in every batch of 100,000 polygon queries and every batch of 10 simple frames. Extend this rule to steady-state polling, span-based drawing, uniform updates and streaming callbacks. Measure callbacks on their executing thread. Separate cold setup, returned strings and deliberate resource allocations.
 - **CPU time.** Extend `benchmarks/Geometry.cs` with representative workloads. Use Release BenchmarkDotNet runs with memory diagnostics. Alternate at least five baseline and candidate runs. Investigate a median slowdown over 5%. Block a repeatable regression above 5% when it exceeds run-to-run noise. Report noisy results as inconclusive. Compare the same work and verify outputs.

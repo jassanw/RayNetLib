@@ -81,9 +81,10 @@ The default checks cover geometry, images, Unicode, files, native buffers, wave 
 The window checks require desktop OpenGL and exercise rendering, readback, animation, input replay and reopening. The audio checks require an output device and mute the raylib mixer. Run either option independently or combine them.
 The allocation checks count bytes on the calling thread after warmup. They exclude native and GPU memory.
 
-Run the polygon benchmark in Release mode with BenchmarkDotNet's in-process toolchain.
+Run the geometry and hot path benchmarks in Release mode with BenchmarkDotNet's in-process toolchain. The separate frame probe opens a window, warms up for 100 frames and reports p50, p95 and p99 times in microseconds across 300 uncapped frames. Append `-- --long` to measure 1,500 frames.
 
 ```sh
 dotnet run --file benchmarks/Geometry.cs -c Release -- --filter "*" --inProcess
 dotnet run --file benchmarks/HotPaths.cs -c Release -- --filter "*" --inProcess
+dotnet run --file benchmarks/Frames.cs -c Release
 ```

@@ -8,8 +8,8 @@ The public library has a mapped operation for every raylib 6.0 function. **Behav
 | Generated fixed signatures | 598 | [Generated imports](../src/NativeMethods.g.cs) |
 | Functions reachable from public code via fixed imports | 538 | [Compiled call paths](implementation.csv) |
 | Explicit adapters | 62 | [Adapter registry](managed-adapters.csv), including 60 fixed functions and both variadics |
-| Functions linked to passing consumer scenarios | 265 | [Scenario assignments](consumer-scenarios.csv) |
-| Functions without a recorded scenario | 335 | Filter [implementation.csv](implementation.csv) for an empty fixture |
+| Functions linked to passing consumer scenarios | 581 | [Scenario assignments](consumer-scenarios.csv) |
+| Functions without a recorded scenario | 19 | Filter [implementation.csv](implementation.csv) for an empty fixture |
 
 The counts for native calls and adapters sum to 600. The fixture count overlaps both. A fixture records participation in a tested scenario. For example, the lifecycle tests exercise native unload calls but do not measure driver memory. A passing fixture cannot establish parity for every argument, overload or failure case. The [maintainer guide](../eng/raylib/README.md) describes the static audit and how to extend the evidence.
 
@@ -29,13 +29,17 @@ Both Windows targets rejected a deliberately incorrect field offset. The package
 
 | Work items | Evidence | What passed |
 | --- | --- | --- |
-| R04, R05, R11 | [Desktop](../tests/DesktopChecks.cs), [consumer](../tests/Checks.cs) | Resize, monitor size, polling, camera transforms, picking, clipping, stale scopes and recovery after exceptions |
+| R04, R05, R11 | [Desktop](../tests/DesktopChecks.cs), [input](../tests/InputChecks.cs), [drawing](../tests/DrawingChecks.cs), [consumer](../tests/Checks.cs) | Resize, monitor size, polling, camera transforms, picking, primitive readbacks, clipping, stale scopes and recovery after exceptions |
 | R06 | [Data](../tests/MediaChecks.cs) | Native buffer borrowing, resize guards, 1,000 allocation and release cycles, file filters, Unicode paths, compression and checksum fixtures |
-| R07 to R10 | [Graphics](../tests/GraphicsChecks.cs) | PNG round trip, 1,000 image copies and releases, texture orientation, Unicode, Windows-installed Arial from file and memory, atlas packing, shader pixels and invalid shader rejection |
-| R12 | [Models](../tests/ModelChecks.cs), [animation](../tests/AnimationChecks.cs) | Mesh transfer, partial updates, disposed texture detection, instanced submission and a generated triangle with one animated joint. Verified the interpolated bone transform |
+| R07 to R10 | [Graphics](../tests/GraphicsChecks.cs), [pixels](../tests/PixelChecks.cs) | Window icons, screenshots, animated GIF, bitmap font validation, PNG round trip, 1,000 image copies and releases, texture orientation, Unicode, Windows-installed Arial from file and memory, atlas packing, shader pixels and invalid shader rejection |
+| R12 | [Models](../tests/ModelChecks.cs), [animation](../tests/AnimationChecks.cs) | Mesh generation, OBJ and C export, material file loading, mesh transfer, partial updates, disposed texture detection, instanced submission and a generated triangle with one animated joint. Verified the interpolated bone transform |
 | R13 | [Callbacks](../tests/CallbackChecks.cs), [automation](../tests/EventChecks.cs) | Forced GC, callback failure containment and detachment, percent signs, recorded file round trip and key replay. The custom build intercepted the OS URL launcher before dispatch |
-| R14, R15 | [Audio](../tests/MediaChecks.cs) | WAV sample round trip, alias lifetime, music seeking, 8/16/32-bit sources, muted mixer processing, handler exceptions and detachment during playback |
+| R14, R15 | [Audio](../tests/MediaChecks.cs) | WAV sample round trip, alias lifetime, music seeking, 8/16/32-bit sources, muted mixer processing at both stereo pan endpoints, handler exceptions and detachment during playback |
 | R16 | [Manual timing](../tests/ManualFrames.cs), [build instructions](Desktop.md) | Stereo projection and offset comparisons. A separate Windows x64 GLFW build recorded one swap and one poll in each of three manual frames. The automatic control failed with two of each on its first frame |
+
+The input fixture replays keyboard, mouse, gesture and gamepad button events. The key label for B was available on x64 and empty on x86. Both queues returned the expected key. The file drop fixture verifies draining an empty queue. These checks do not establish physical device behavior.
+
+The 19 rows without fixtures cover eight window changes (fullscreen, borderless, maximize, minimize, restore, position, monitor and focus), three clipboard operations, cursor capture and release, mouse positioning, three controller operations (axis, mappings and vibration) and two touch point queries.
 
 ## Measurements
 
@@ -45,10 +49,22 @@ A Windows x64 Release probe measured ten million polygon queries per process aft
 
 The [additional BenchmarkDotNet workloads](../benchmarks/HotPaths.cs) reported no measurable managed allocation per operation for camera projection, a 64 × 64 RGBA8 copy, a 4 KiB buffer copy and UTF-8 length. These workloads have no Phase 1 baseline.
 
+The [frame probe](../benchmarks/Frames.cs) drew a circle, a line strip and UTF-8 text in a 320 × 180 window on Windows x64. It measured wall time from before `BeginFrame` through disposal, including swap and event polling. The FPS cap was off and the application did not request VSync. Driver and desktop compositor scheduling were uncontrolled.
+
+Each row summarizes six paired processes with alternating order and 100 warmup frames per process. Values are medians of per-process percentiles in milliseconds. The same probe binary and native library ran with each package. Every measured batch allocated zero managed bytes on the drawing thread.
+
+| Frames per run | Phase 1 p50 / p95 / p99 | Candidate p50 / p95 / p99 |
+| --- | --- | --- |
+| 300 | 0.702 / 1.792 / 2.753 | 0.665 / 1.632 / 2.939 |
+| 300, reversed starting order | 0.584 / 1.312 / 2.029 | 0.755 / 1.549 / 2.498 |
+| 1,500 with `--long` | 0.590 / 1.486 / 2.417 | 0.614 / 1.439 / 2.176 |
+
+The p99 increase in both short trials reversed in the longer trial. The long trial's median rose 4.2%, with the candidate faster in four of six individual pairs. Timing is inconclusive given the variation across processes. Keep the 5% regression check open.
+
 ## Open release checks
 
 - Run the [ABI checks](../eng/raylib/README.md) and [packed consumer](../README.md#verify-the-package) on Linux and macOS. Verify live controller, touch, headset, clipboard, file drop and physical audio paths on suitable devices. Check audio underrun counters, GPU memory and native allocation balance separately.
-- Add consumer scenarios for blank rows. Include custom fonts beyond the installed fixture, more model formats, material libraries and compressed texture formats. Confirm per-codec behavior and native resource release before broadening support.
+- Add consumer scenarios for blank rows. Include custom fonts beyond the installed fixture, more model formats, textured material libraries and compressed texture formats. Confirm per-codec behavior and native resource release before broadening support.
 - Review [managed file and data semantics](Media.md), [text conventions](Graphics.md) and [logging limits](Callbacks.md) when porting C code. C printf compatibility is incomplete. The current log adapter targets Windows x64. File callbacks do not intercept Windows Unicode paths handled by System.IO.
 - Track the [WAV decoder ownership question and custom FLAC stream restriction](Media.md). Native leak freedom is unverified. Use trusted assets with the native decoders.
-- Repeat timings on a quiet machine, measure fixed-scene frame distributions and check the performance budget before a stable release. The benchmark numbers here compare RayNetLib revisions only.
+- Repeat the frame and geometry measurements on a quiet machine and check the performance budget before a stable release. The benchmark numbers here compare RayNetLib revisions only.
