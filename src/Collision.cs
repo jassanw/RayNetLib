@@ -3,7 +3,7 @@ using System.Numerics;
 
 namespace RayNetLib;
 
-public static class Collision
+public static partial class Collision
 {
     public static unsafe bool ContainsPoint(ReadOnlySpan<Vector2> polygon, Vector2 point)
     {

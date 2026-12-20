@@ -14,8 +14,15 @@ public sealed partial class Window : IDisposable
     private ulong _frameGeneration;
     private bool _frameActive;
 
-    public unsafe Window(int width, int height, string title)
+    public Window(int width, int height, string title)
+        : this(width, height, title, WindowFlags.None) { }
+
+    public unsafe Window(int width, int height, string title, WindowFlags flags,
+        FrameControl frameControl = FrameControl.Automatic)
     {
+        if (frameControl is not (FrameControl.Automatic or FrameControl.Manual))
+            throw new ArgumentOutOfRangeException(nameof(frameControl));
+        _step = frameControl == FrameControl.Manual ? ManualStep.Draw : ManualStep.Automatic;
         ArgumentException.ThrowIfNullOrEmpty(title);
         if (title.Contains('\0'))
         {
@@ -31,6 +38,7 @@ public sealed partial class Window : IDisposable
         {
             // raylib keeps this pointer for the lifetime of the window.
             _title = Marshal.StringToCoTaskMemUTF8(title);
+            NativeMethods.SetConfigFlags((uint)flags);
             NativeMethods.InitWindow(width, height, (byte*)_title);
             if (!NativeMethods.IsWindowReady())
             {
@@ -71,6 +79,8 @@ public sealed partial class Window : IDisposable
     public Frame BeginFrame(Color background)
     {
         EnsureOpen();
+        if (_step != ManualStep.Automatic)
+            EnsureManual(ManualStep.Draw);
         if (_frameActive)
         {
             throw new InvalidOperationException("A frame is already active.");
@@ -136,6 +146,8 @@ public sealed partial class Window : IDisposable
                 PopMode();
             _frameActive = false;
             NativeMethods.EndDrawing();
+            if (_step != ManualStep.Automatic)
+                _step = ManualStep.Swap;
         }
     }
 
