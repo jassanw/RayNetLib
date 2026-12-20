@@ -38,6 +38,7 @@ internal static partial class GeometryChecks
 
         CheckSegments(Vector2.One, Vector2.One, Vector2.Zero, Vector2.UnitX);
         CheckSegments(new(0, 1), new(2, 1), new(3, 0), new(3, 2));
+        CheckSegments(new(461, 445), new(-633, 237), new(-136, 630), new(77, -503));
 
         for (int i = 0; i < 8192; i++)
         {
@@ -79,15 +80,24 @@ internal static partial class GeometryChecks
         Vector2 expected = default;
         bool native = CheckCollisionLines(a, b, c, d, ref expected);
         bool hit = Collision.TryIntersectSegments(a, b, c, d, out var point);
-        // Native builds may fuse the multiply-add in the final point.
-        var error = Vector2.Abs(point - expected);
-        var tolerance = Vector2.Abs(b - a) * (1f / (1 << 23));
-        bool matches = !hit ? point == default :
-            point == expected || (error.X <= tolerance.X && error.Y <= tolerance.Y);
+        bool matches = hit ? point == expected : point == default;
+        if (native && hit && !matches)
+        {
+            // The integer fixtures have exact cross products. Apple Clang fuses the final multiply-add.
+            var direction = b - a;
+            var other = d - c;
+            float t = Cross(c - a, other) / Cross(direction, other);
+            var separate = a + t * direction;
+            var fused = Vector2.FusedMultiplyAdd(direction, new Vector2(t), a);
+            matches = (expected == fused && point == separate) || (expected == separate && point == fused);
+        }
+
         if (hit != native || !matches)
         {
             throw new InvalidDataException($"{a} to {b}, {c} to {d}: expected {native} {expected}, got {hit} {point}.");
         }
+
+        static float Cross(Vector2 left, Vector2 right) => left.X * right.Y - left.Y * right.X;
     }
 
     [StructLayout(LayoutKind.Sequential)]
