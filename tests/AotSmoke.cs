@@ -1,6 +1,6 @@
 #!/usr/bin/env dotnet
 #:property PublishAot=true
-#:package RayNetLib@0.1.0-alpha.3
+#:package RayNetLib@0.1.0-alpha.4
 
 using RayNetLib;
 using System.Numerics;
@@ -9,6 +9,10 @@ ReadOnlySpan<Vector2> square = [new(0, 0), new(8, 0), new(8, 8), new(0, 8)];
 if (!Collision.ContainsPoint(square, new Vector2(3, 4)) ||
     Collision.ContainsPoint(square, new Vector2(12, 8)))
     throw new InvalidOperationException("Polygon interop failed.");
+
+if (Color.FromRgba(0xF1325476u) != new Color(0xF1, 0x32, 0x54, 0x76) ||
+    new Color(0x89, 0xAB, 0xCD, 0).ToRgba() != 0x89ABCD00u)
+    throw new InvalidOperationException("Packed color conversion failed.");
 
 using var image = Image.Solid(5, 3, Color.White);
 if (image[2, 1] != Color.White) throw new InvalidOperationException("Image readback failed.");

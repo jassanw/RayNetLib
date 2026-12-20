@@ -2,7 +2,7 @@
 
 A C# developer should be able to use every public capability in [raylib.h](https://github.com/raysan5/raylib/blob/dbc56a87da87d973a9c5baa4e7438a9d20121d28/src/raylib.h) from a .NET 11 NuGet package. Generate internal declarations from upstream metadata. Design the public C# 15 API by hand around ownership, spans, value types and scoped drawing.
 
-**R01 through R16 are implemented. The release is still an alpha.** The [operation map](docs/implementation.csv) covers all 600 names with 538 native call paths and 62 explicit adapters. The [release audit](docs/ReleaseAudit.md) records consumer scenarios for 581 symbols. The other 19 have no recorded scenario. The map distinguishes the native declarations, C# operations and observed behavior.
+**R01 through R16 are implemented. The release is still an alpha.** The [operation map](docs/implementation.csv) covers all 600 names with 536 native call paths and 64 explicit adapters. The [release audit](docs/ReleaseAudit.md) records consumer scenarios for 581 symbols. The other 19 have no recorded scenario. The map distinguishes the native declarations, C# operations and observed behavior.
 
 **R17 remains open for additional runtime and behavioral verification.** The [function inventory](docs/raylib-6.0-coverage.csv) assigns all 600 functions to work items. The [maintainer guide](eng/raylib/README.md) explains regeneration, ABI checks and auditing.
 
@@ -189,6 +189,8 @@ Start with existing public methods. Keep a scalar reference and the same native 
 | P06.9 | Cross-platform validation | Run the packaged tests on x86, x64 and Arm64 with SIMD enabled and disabled. Record host-specific timings and JIT output before claiming a gain on each architecture. |
 
 ## Preparing for 1.0
+
+The first P22 regression checks cover packed colors. The first [P21 diagnostics](docs/Performance.md#p21-native-heap-diagnostics) cover image, wave and buffer lifetimes on Windows x64. In alpha.4, P11 moves `Color.ToRgba` and `Color.FromRgba` to C# with [parity tests and timing results](docs/Performance.md#p11-and-p22-packed-rgba) for Windows x64 and x86. P13 is next.
 
 Run the regression checks before optimizing an operation. Start with P22 and P21, then P11, P13, P14 and P16. Continue with P06.4 through P06.9, P19 and P20. Address rendering and input with P12, P15, P17 and P18. Close with P07, P09, P10 and matching host runs. Keep public signatures and parameter names compatible with the previous package.
 

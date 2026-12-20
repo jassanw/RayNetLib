@@ -1,6 +1,6 @@
 # Performance experiments
 
-The [roadmap](../ROADMAP.md#native-distribution-and-performance) tracks P01 through P10. Use Release builds and run the comparisons separately from other builds and tests. Allocation results cover managed bytes on the calling thread. Native allocations, driver memory and output-device timing need separate evidence.
+The [roadmap](../ROADMAP.md#native-distribution-and-performance) tracks P01 through P22. Use Release builds and run the comparisons separately from other builds and tests. Allocation results cover managed bytes on the calling thread. Native allocations, driver memory and output-device timing need separate evidence.
 
 ## P01 and P05. Encoding text
 
@@ -94,6 +94,36 @@ dotnet publish tests/AotSmoke.cs -c Release -r win-x64 -o artifacts/aot
 ```
 
 The published x64 executable passed polygon, image readback, inversion and replacement checks. Its raylib DLL matched the packaged official build. This covers the exercised paths on Windows x64. Other AOT workloads and platforms remain open.
+
+## P11 and P22. Packed RGBA
+
+The [color benchmark](../benchmarks/Colors.cs) checks 4,096 seeded colors against an independent big-endian byte reader. It measures 8,388,608 conversions in each direction. A third workload copies an existing 400 × 240 RGBA image into a caller buffer, packs the pixels and writes a second buffer. Each image sample times 100 frames and checks every pixel afterward. These are CPU copy and conversion costs, excluding rendering and GPU upload.
+
+Run the following in PowerShell 7 at the repository root with the official native package in the feed. Keep the earlier managed package outside the feed. For x86, supply the path of a .NET 11 x86 host with `-Runtime`.
+
+```powershell
+./benchmarks/CompareColors.ps1 -SelfTest
+./benchmarks/CompareColors.ps1 -Baseline path/to/RayNetLib.0.1.0-alpha.3.nupkg
+```
+
+The [driver](../benchmarks/CompareColors.ps1) swaps only the managed assembly, disables tiering and reverses order on alternate rounds. It stores hashes, process logs and raw CSV in `artifacts/colors-*/`. Missing or duplicate measurements, changed runtimes, changed work or checksums, managed allocations and invalid times fail the comparison. A median over 5% slower triggers investigation on a consistent machine. The hosted matrix checks correctness and allocation budgets without enforcing wall-clock timings.
+
+Two managed prototypes preserved the same signatures. Explicit shifts rebuilt a color from separate byte values. The selected implementation uses the existing sequential four-byte layout and reverses the byte order on little-endian hosts. Across six alternating pairs on Windows x64, unpacking took a median 7.93 ns with shifts and 0.44 ns with the layout conversion. The ranges were 6.86 to 9.71 and 0.36 to 0.88 ns. The image timings overlapped in this prototype comparison, so the choice rests on unpacking. The generated declarations stay intact for the ABI audit.
+
+The comparison used .NET 11.0.0 on an Intel Core i7-1365U with the official raylib 6.0 binaries for Windows. The candidate assembly matched the DLL in the alpha.4 package by SHA-256. Each value is a median of six runs with the minimum and maximum in parentheses. The reduction uses unrounded medians.
+
+| Host | Work per iteration | alpha.3 | alpha.4 | Less time |
+| --- | --- | ---: | ---: | ---: |
+| x64 | Pack, ns per pixel | 4.097 (3.064 to 5.995) | 0.644 (0.521 to 0.960) | 84.3% |
+| x64 | Unpack, ns per pixel | 3.805 (3.272 to 7.698) | 0.677 (0.593 to 0.885) | 82.2% |
+| x64 | Copy and pack, µs per image | 520.8 (418.2 to 902.4) | 153.9 (127.3 to 263.8) | 70.4% |
+| x86 | Pack, ns per pixel | 5.140 (3.304 to 7.282) | 0.738 (0.523 to 1.271) | 85.6% |
+| x86 | Unpack, ns per pixel | 3.779 (3.280 to 6.609) | 0.748 (0.507 to 1.327) | 80.2% |
+| x86 | Copy and pack, µs per image | 508.1 (436.2 to 592.6) | 206.0 (131.6 to 351.1) | 59.5% |
+
+The candidate took less time in every pair. Both versions allocated zero managed bytes on the measured thread in all 72 samples. Separate `dotnet-trace` runs included startup, so only the unprofiled comparisons contributed timings. The x64 JIT disassembly shows `movbe` loads in the loops where alpha.3 called `ColorToInt` or `GetColor`. The per-pixel values measure throughput across a loop. They do not predict the latency of one isolated call or a game's frame rate.
+
+[Package checks](../tests/ColorChecks.cs) independently compare each direction with raylib for every possible value of each channel against three fixed channels and 65,536 seeded inputs. They run alongside literal checks for channel order and default opacity. Strict package validation against alpha.3 includes parameter names.
 
 ## P21. Native heap diagnostics
 

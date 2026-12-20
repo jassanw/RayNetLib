@@ -386,7 +386,7 @@ DrawTexturePro,generated,native,Frame.DrawTexture,PixelChecks.cs,win-x64|win-x86
 DrawTextureNPatch,generated,native,Frame.DrawPatch,PixelChecks.cs,win-x64|win-x86
 ColorIsEqual,generated,adapter,Color.Equals,DesktopChecks.cs,win-x64|win-x86
 Fade,generated,native,Color.Fade,DrawingChecks.cs,win-x64|win-x86
-ColorToInt,generated,native,Color.ToRgba,Checks.cs,win-x64|win-x86
+ColorToInt,generated,adapter,Color.ToRgba,ColorChecks.cs,win-x64|win-x86
 ColorNormalize,generated,native,Color.ToNormalized,DesktopChecks.cs,win-x64|win-x86
 ColorFromNormalized,generated,native,Color.FromNormalized,DesktopChecks.cs,win-x64|win-x86
 ColorToHSV,generated,native,Color.ToHsv,DrawingChecks.cs,win-x64|win-x86
@@ -397,7 +397,7 @@ ColorContrast,generated,native,Color.AdjustContrast,DrawingChecks.cs,win-x64|win
 ColorAlpha,generated,native,Color.WithAlpha,DrawingChecks.cs,win-x64|win-x86
 ColorAlphaBlend,generated,native,Color.Blend,DrawingChecks.cs,win-x64|win-x86
 ColorLerp,generated,native,Color.Lerp,DesktopChecks.cs,win-x64|win-x86
-GetColor,generated,native,Color.FromRgba,Checks.cs,win-x64|win-x86
+GetColor,generated,adapter,Color.FromRgba,ColorChecks.cs,win-x64|win-x86
 GetPixelColor,generated,native,Color.ReadPixel,DesktopChecks.cs,win-x64|win-x86
 SetPixelColor,generated,native,Color.WritePixel,DesktopChecks.cs,win-x64|win-x86
 GetPixelDataSize,generated,native,Color.PixelDataSize|Image.DecodeAnimation|Image.LoadAnimation|Image.LoadRaw|Texture.UpdateBytes,DesktopChecks.cs,win-x64|win-x86

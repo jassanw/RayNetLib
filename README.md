@@ -21,7 +21,7 @@ See `docs/implementation.csv` for the C# operation associated with each symbol a
 
 ## Draw a frame
 
-Reference the package in a .NET 11 app. For a file-based app, add `#:package RayNetLib@0.1.0-alpha.3` above the following code once your NuGet source contains the package.
+Reference the package in a .NET 11 app. For a file-based app, add `#:package RayNetLib@0.1.0-alpha.4` above the following code once your NuGet source contains the package.
 
 ```csharp
 using RayNetLib;

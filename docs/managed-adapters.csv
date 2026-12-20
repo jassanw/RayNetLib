@@ -1,5 +1,7 @@
 function,operation
 ColorIsEqual,Color.Equals
+ColorToInt,Color.ToRgba
+GetColor,Color.FromRgba
 FileRename,Files.Rename
 FileRemove,Files.Delete
 FileCopy,Files.Copy

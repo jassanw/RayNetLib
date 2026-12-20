@@ -1,6 +1,8 @@
 #!/usr/bin/env dotnet
 #:property PublishAot=false
-#:package RayNetLib@0.1.0-alpha.3
+#:property AllowUnsafeBlocks=true
+#:include ColorChecks.cs
+#:package RayNetLib@0.1.0-alpha.4
 #:include MediaChecks.cs
 #:include CallbackChecks.cs
 #:include AnimationChecks.cs
@@ -33,6 +35,7 @@ if (args.Contains("--scalar-pixels"))
     return;
 }
 
+ColorChecks.CompareNative();
 var color = new Color(0xf1, 0x32, 0x54, 0x76);
 Check(color.ToRgba() == 0xf1325476u);
 Check(Color.FromRgba(0xf1325476u) == color);

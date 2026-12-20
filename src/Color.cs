@@ -1,4 +1,6 @@
+using System.Buffers.Binary;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace RayNetLib;
@@ -10,9 +12,12 @@ public readonly record struct Color(byte R, byte G, byte B, byte A = 255)
 
     public static Color Black => new(0, 0, 0);
 
-    public uint ToRgba() => unchecked((uint)NativeMethods.ColorToInt(this));
+    public uint ToRgba() => RgbaByteOrder(Unsafe.BitCast<Color, uint>(this));
 
-    public static Color FromRgba(uint rgba) => NativeMethods.GetColor(rgba);
+    public static Color FromRgba(uint rgba) => Unsafe.BitCast<uint, Color>(RgbaByteOrder(rgba));
+
+    private static uint RgbaByteOrder(uint value) =>
+        BitConverter.IsLittleEndian ? BinaryPrimitives.ReverseEndianness(value) : value;
 
     public Vector4 ToNormalized() => NativeMethods.ColorNormalize(this);
 
