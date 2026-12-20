@@ -10,9 +10,11 @@ using System.Security.Cryptography;
 const string commit = "dbc56a87da87d973a9c5baa4e7438a9d20121d28";
 const string digest = "81B06CE7C19CF3B634B0271C23C361BA6AD8BF45FB8B036ABBFEB4260EC1E126";
 
-if (args.Length is < 1 or > 2)
+bool diagnostics = args is ["--diagnostics", ..];
+if (diagnostics) args = args[1..];
+if (args.Length is < 1 or > 2 || (diagnostics && args[0] != "win-x64"))
 {
-    Console.Error.WriteLine("Usage: dotnet run --file tools/BuildNative.cs -- <rid> [raylib.tar.gz]");
+    Console.Error.WriteLine("Usage: dotnet run --file tools/BuildNative.cs -- <rid> [raylib.tar.gz] or --diagnostics win-x64 [raylib.tar.gz]");
     return 2;
 }
 
@@ -68,8 +70,11 @@ try
     if (OperatingSystem.IsWindows())
     {
         // Run from the developer shell for this architecture. /MACHINE rejects a mismatched compiler.
+        string[] runtime = diagnostics
+            ? ["/MTd", Path.GetFullPath("tests/diagnostics/Heap.c")]
+            : ["/MT"];
         var compiler = new ProcessStartInfo("cl", [
-            "/nologo", "/std:c11", "/O2", "/MT", "/LD", "/DNDEBUG", "/D_CRT_SECURE_NO_WARNINGS",
+            "/nologo", "/std:c11", "/O2", .. runtime, "/LD", "/DNDEBUG", "/D_CRT_SECURE_NO_WARNINGS",
             "/DPLATFORM_DESKTOP", "/DGRAPHICS_API_OPENGL_33", "/DBUILD_LIBTYPE_SHARED", "/Iexternal/glfw/include",
             "rcore.c", "rglfw.c", "rmodels.c", "rshapes.c", "rtext.c", "rtextures.c", "raudio.c",
             "/link", .. target.Options, $"/OUT:{outputPath}/{target.Library}",
@@ -87,7 +92,9 @@ try
         CMake("--build", build, "--config", "Release", "--target", "raylib", "--parallel");
     }
 
-    string destination = Path.Join("artifacts", "native", "runtimes", rid, "native");
+    string destination = diagnostics
+        ? Path.Join("artifacts", "diagnostics", rid)
+        : Path.Join("artifacts", "native", "runtimes", rid, "native");
     Directory.CreateDirectory(destination);
     string library = Path.Join(destination, target.Library);
     File.Copy(Path.Join(outputPath, target.Library), library, overwrite: true);

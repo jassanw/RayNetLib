@@ -129,6 +129,17 @@ jobs:
           %DOTNET% artifacts\abi\Check.dll || exit /b 1
           %DOTNET% artifacts\colors\Colors.dll || exit /b 1
           dotnet run --file Verify.cs -- --packed --also-scalar --runtime %DOTNET% --rid ${{ matrix.rid }}
+      - if: inputs.custom && matrix.rid == 'win-x64'
+        shell: cmd
+        run: |
+          call "%VCVARS%" x64 || exit /b 1
+          dotnet run --file tools/BuildNative.cs -- --diagnostics win-x64 || exit /b 1
+          dotnet build tests/diagnostics/Memory.cs -c Release -o artifacts/heap-check || exit /b 1
+          dotnet artifacts/heap-check/Memory.dll || exit /b 1
+          dotnet artifacts/heap-check/Memory.dll --retain > artifacts/retain.log 2>&1
+          if not "%ERRORLEVEL%"=="1" exit /b 1
+          type artifacts/retain.log
+          findstr /C:"Live heap mismatch" artifacts/retain.log || exit /b 1
       - if: runner.os != 'Windows'
         run: |
           dotnet artifacts/abi/Check.dll

@@ -95,6 +95,23 @@ dotnet publish tests/AotSmoke.cs -c Release -r win-x64 -o artifacts/aot
 
 The published x64 executable passed polygon, image readback, inversion and replacement checks. Its raylib DLL matched the packaged official build. This covers the exercised paths on Windows x64. Other AOT workloads and platforms remain open.
 
+## P21. Native heap diagnostics
+
+Run the following from an x64 Visual Studio developer shell with the C++ desktop tools. Use the normal package setup first. The optional build accepts the same pinned source tarball as [BuildNative](Native.md#optional-source-builds) after the runtime identifier.
+
+```powershell
+dotnet run --file tools/BuildNative.cs -- --diagnostics win-x64
+dotnet build tests/diagnostics/Memory.cs -c Release -o artifacts/heap-check
+dotnet artifacts/heap-check/Memory.dll
+dotnet artifacts/heap-check/Memory.dll --retain
+```
+
+The final command is a negative control. Require exit 1 and one extra 4,096-byte block followed by a return to baseline. A failed build, missing export or load error does not count.
+
+The [probe](../tests/diagnostics/Heap.c) reads normal blocks from the static MSVC debug CRT linked into the diagnostic DLL. Only the [test process](../tests/diagnostics/Memory.cs) redirects RayNetLib imports to that file. It lives in `artifacts/diagnostics/win-x64`, outside both packaging paths. The exercise covers CPU storage in this DLL. It cannot establish GPU memory use, peak allocation rate or the behavior of the official binary.
+
+On Windows x64 the warm baseline was zero blocks. A 64 × 64 RGBA8 image, 256 mono float samples and a 4,096-byte native buffer produced exactly three live blocks totaling 21,504 bytes. After 10,000 create and dispose cycles, both counters returned to zero. The retained buffer control gave exit 1 with one extra block and 4,096 bytes, then both counters returned to zero after cleanup. The manual custom CI run includes both checks.
+
 ## Native milestone evidence
 
 The Windows x64 and x86 consumers passed the package, OpenGL, input replay and muted mixer tests with RayNetLib.Native. Both libraries exported 600 functions and passed 763 ABI facts plus by-value probes. The deliberately incorrect offset failed on both. The SDK package validator compared the managed package against `a8bdef9` with parameter-name checking enabled. The only package dependency is now RayNetLib.Native.
