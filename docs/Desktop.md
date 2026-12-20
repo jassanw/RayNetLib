@@ -1,6 +1,6 @@
 # Desktop drawing and input
 
-A `Window` owns a single desktop context. Create it on the main thread and keep all input, frame and GPU work on that thread. Pass creation flags to the constructor. A window owns the native title buffer across updates. The platform handle returned by `Handle` is borrowed until close.
+Open one window at a time on the main thread. Keep input, drawing, and GPU operations on that thread. The borrowed `window.Handle` expires when the window closes.
 
 ```csharp
 using System.Numerics;
@@ -12,64 +12,58 @@ var camera = new Camera3D(new(2, 3, 6), Vector3.Zero, Vector3.UnitY);
 
 while (!window.ShouldClose)
 {
-    if (window.IsKeyPressed(Key.F)) window.ToggleFullscreen();
-    var ray = window.ScreenToRay(window.MousePosition, camera);
-    var hit = ray.IntersectSphere(Vector3.Zero, 1);
+	if (window.IsKeyPressed(Key.F)) window.ToggleFullscreen();
+	var ray = window.ScreenToRay(window.MousePosition, camera);
+	var hit = ray.IntersectSphere(Vector3.Zero, 1);
 
-    using var frame = window.BeginFrame(Color.Black);
-    using (frame.Begin3D(camera))
-    {
-        frame.DrawGrid(10, 1);
-        frame.DrawSphere(Vector3.Zero, 1, hit.Hit ? new Color(255, 130, 35) : Color.White);
-    }
-    using (frame.BeginScissor(0, 0, window.Width, 40))
-    {
-        frame.DrawText("Hover over the sphere", 12, 10, 18, Color.White);
-    }
+	using var frame = window.BeginFrame(Color.Black);
+	using (frame.Begin3D(camera))
+	{
+		frame.DrawGrid(10, 1);
+		frame.DrawSphere(Vector3.Zero, 1, hit.Hit ? new Color(255, 130, 35) : Color.White);
+	}
+	using (frame.BeginScissor(0, 0, window.Width, 40))
+	{
+		frame.DrawText("Hover over the sphere", 12, 10, 18, Color.White);
+	}
 }
 ```
 
-## Input and monitors
+## Input and coordinates
 
-Use `Width` and `Height` for screen coordinates. `RenderWidth`, `RenderHeight` and `DpiScale` describe the rendering surface. `GetMonitor(index)` returns a snapshot, including a managed copy of its name. Monitor indexes and connected devices can change.
+Use `IsKeyDown` for a held key and `IsKeyPressed` for a new press. `ReadKey()` removes a queued key or returns `Key.None`. For text input, `TryReadCharacter` reads one Unicode scalar.
 
-`ReadKey()` consumes one queued key or returns `Key.None`. `TryReadCharacter` consumes a Unicode scalar. Use `IsKeyDown` for the current state and `IsKeyPressed` for a transition. Mouse, keyboard, gamepad, touch and gesture queries live on `Window`. Check `IsGamepadAvailable` before requesting a name or an axis and use indexes below `TouchCount` for touch positions. Device support, mappings and vibration vary by backend. Monitor metadata, key names and clipboard text allocate managed strings. Numeric polling uses value types.
+When several systems read the same keys, call `window.GetKeyStates(keys, states)` once per frame. Provide one `KeyState` per key and share the snapshot until the next update.
 
-## Scoped rendering
+Check `IsGamepadAvailable` before querying a gamepad. Keep touch indices below `TouchCount`. Device support, mappings, and vibration depend on the backend.
 
-Use a `using` block for each drawing mode. Start a render target before other modes. Begin stereo before the camera. Camera modes are mutually exclusive. End nested modes in reverse order. Disposing a frame closes remaining modes. A copied scope cannot end a later scope.
+Use `Width` and `Height` for screen coordinates. Check `RenderWidth`, `RenderHeight`, and `DpiScale` for high-DPI rendering. `GetMonitor(index)` returns a snapshot. Monitor indices can change.
 
-`Camera2D` works in screen coordinates. `Camera3D` uses vertical field of view in degrees for perspective projection and world-space height for orthographic projection. Camera values are immutable. Assign the result of `window.UpdateCamera` or `camera.Move` to keep changes. The overloads on `Camera3D` accept explicit viewport dimensions. Use `RayHit.Hit` before consuming distance, point or normal.
+## Drawing scopes
 
-Line strips and spline draws borrow the supplied span for one native call. Too few points draw nothing. Quadratic and cubic Bézier chains require two or three new points after the starting point for every complete segment. `Color` equality compares all four bytes. `Color.ReadPixel` accepts uncompressed formats. `WritePixel` accepts the [integer formats supported by raylib](https://github.com/raysan5/raylib/blob/6.0/src/rtextures.c#L4804-L4874). Pass normalized values to floating-point color conversions.
+Nest `using` blocks so drawing modes close in reverse order. Start the [render target](Graphics.md) first, then stereo, then one camera. For stereo, specify distances in meters and keep the window's `StereoConfig` alive until the scope ends.
 
-## Stereo and manual timing
+Perspective cameras use vertical field of view in degrees. Orthographic cameras use height in world units. Assign the result of `window.UpdateCamera` or `camera.Move` to keep changes. Check `RayHit.Hit` before reading the distance, point, or normal.
 
-`StereoConfig` owns a stereo configuration for a specific window. Pass physical distances in meters. Use `LeftProjection`, `RightProjection`, the view offsets and lens parameters to configure distortion rendering. Dispose the stereo scope before its configuration.
+## Frame timing
 
-The packaged library uses automatic timing. Frame disposal presents the frame and polls events. Calling `SwapScreenBuffer` or `PollInputEvents` explicitly in automatic mode throws.
+With the packaged binaries, disposing a frame presents it and polls events. Explicit calls to `SwapScreenBuffer` or `PollInputEvents` throw in automatic mode.
 
-Select `FrameControl.Manual` **only** when loading a [custom raylib build](https://github.com/raysan5/raylib/blob/6.0/src/raylib.h) with `SUPPORT_CUSTOM_FRAME_CONTROL` enabled. This option declares how the binary was built. It cannot reconfigure or detect the native build. With an ordinary binary, manual calls would duplicate raylib's own swap and poll. End a frame, swap once, perform any timing with `WaitTime` in seconds, then poll once before the next frame. The wrapper rejects out-of-order calls.
+Use `FrameControl.Manual` only with a custom build that enables `SUPPORT_CUSTOM_FRAME_CONTROL`. RayNetLib cannot detect the native setting. A mismatch can cause duplicate swaps and polls.
 
-Run the custom control check from the repository root, substituting the absolute path to your trusted custom library.
+In manual mode, dispose the frame, call `window.SwapScreenBuffer()`, optionally wait with `window.WaitTime(seconds)`, then call `window.PollInputEvents()` once before the next frame.
+
+Run the [manual timing check](../tests/ManualFrames.cs) with an absolute path to your trusted build.
 
 ```sh
 dotnet run --file tests/ManualFrames.cs -- /absolute/path/to/custom/libraylib.so
 ```
 
-To measure the native calls on Windows x64, use a Visual Studio x64 developer shell with PowerShell 7. Point `$source` to the `src` directory from a trusted checkout of the [pinned raylib revision](https://github.com/raysan5/raylib/tree/dbc56a87da87d973a9c5baa4e7438a9d20121d28). The script checks the header hash, makes a private copy under `artifacts`, adds counters at the GLFW swap and input-poll entry points, replaces the OS URL launcher with a local comparison and builds a test DLL. The URL check never opens a browser. Keep this DLL out of the package.
+Without native counters, the check verifies only the managed call order. On Windows x64, [BuildManualFrames.ps1](../tests/abi/BuildManualFrames.ps1) adds counters to a test DLL. Run it in a Visual Studio x64 developer shell with PowerShell 7 and the [pinned raylib source](https://github.com/raysan5/raylib/tree/dbc56a87da87d973a9c5baa4e7438a9d20121d28).
 
 ```powershell
-$source = 'C:\src\raylib\src'
-$manual = ./tests/abi/BuildManualFrames.ps1 -Source $source
+$manual = ./tests/abi/BuildManualFrames.ps1 -Source 'C:\src\raylib\src'
 dotnet run --file tests/ManualFrames.cs -- $manual
 ```
 
-Expect one native swap and one native poll on each of three frames. A library without counters tests the managed call order only. For a negative control, repeat with automatic timing compiled in. This run must fail with two swaps and two polls on its first frame.
-
-```powershell
-$automatic = ./tests/abi/BuildManualFrames.ps1 -Source $source -Automatic
-dotnet run --file tests/ManualFrames.cs -- $automatic
-```
-
-The standard [desktop checks](../tests/DesktopChecks.cs) exercise input polling, window resizing, matrix conversion, clipping, 3D drawing, stereo configuration and automatic-mode guards. They cannot certify live gamepad or touch hardware, a headset, final screen pixels or custom-build swap timing.
+Expect one swap and one poll per frame. Adding `-Automatic` to the build command should make the check fail with two of each.

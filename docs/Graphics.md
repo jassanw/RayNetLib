@@ -1,6 +1,10 @@
-# Images, textures, text and shaders
+# Images, textures, text, and shaders
 
-Use `Image` for pixels in CPU memory. Upload an image once, reuse the texture between frames, and release the texture before closing its window. The following example renders through a target and saves a top-down PNG.
+Use trusted assets. raylib decodes files in native code. Keep an `Image` in CPU memory for edits, then upload it once and reuse the texture.
+
+## Render to a texture
+
+Clear the target before drawing. A later clear can leave queued geometry visible. Use a negative source height to display the target upright. Flip the pixels vertically before saving.
 
 ```csharp
 using System.Numerics;
@@ -14,13 +18,13 @@ using var font = window.GetDefaultFont();
 
 using (var frame = window.BeginFrame(Color.Black))
 {
-    using (frame.BeginTarget(target))
-    {
-        frame.Clear(Color.Black);
-        frame.DrawTexture(tile, Vector2.Zero, Color.White);
-        frame.DrawText(font, "RayNetLib", new Vector2(4, 8), 20, 1, new Color(220, 60, 90));
-    }
-    frame.DrawTexture(target.Texture, new Rect(0, 0, 128, -128), Vector2.Zero, Color.White);
+	using (frame.BeginTarget(target))
+	{
+		frame.Clear(Color.Black);
+		frame.DrawTexture(tile, Vector2.Zero, Color.White);
+		frame.DrawText(font, "RayNetLib", new Vector2(4, 8), 20, 1, new Color(220, 60, 90));
+	}
+	frame.DrawTexture(target.Texture, new Rect(0, 0, 128, -128), Vector2.Zero, Color.White);
 }
 
 using var pixels = target.Texture.Read();
@@ -28,41 +32,45 @@ pixels.FlipVertical();
 if (!pixels.Save("checker.png")) throw new IOException("Could not save the render pass.");
 ```
 
-Call `frame.Clear` immediately after entering a render target, before submitting geometry. It clears the active color and depth buffers. Geometry queued in the current batch can still render after a clear. `window.TakeScreenshot` resolves relative names against raylib's startup directory. For an absolute path the wrapper captures the screen and saves the image directly.
+The target owns its texture. End the target scope before reading or sampling it. Dispose GPU resources on the [window thread](Desktop.md) between frames. Closing the window releases remaining resources.
 
-For bitmap fonts provide an RGBA8 image with a top and left border in the key color. The wrapper checks glyph bounds, Unicode values and raylib's 256-glyph limit before native parsing. The filename overload uses magenta as the key and starts at U+0020 for image files.
+## Edit pixels
 
-## Ownership and pixel storage
+Use each image on one thread at a time. Dispose every image, including copies, captures, and individual animation frames. Edit uncompressed images before generating mipmaps.
 
-- An image owns its native allocation. Dispose every image, including copies, captured frames, glyph images and each element of an animation array. Use one thread at a time per CPU resource. The library does not expose native pixel views that could survive a resize. `CopyColorsTo` and `CopyPaletteTo` write into caller-owned spans.
-- Use trusted assets. File decoders run native code. Edit an uncompressed base image before generating mipmaps. Image.Draw requires whole-pixel rectangles fully inside both images. `Texture.Update` takes RGBA8 colors. `UpdateBytes` accepts tightly packed pixels in the texture's own uncompressed format. A region must have integral dimensions and coordinates.
-- Windows own GPU resources. Use the window thread and release them between frames, after raylib flushes buffered draws. Closing a window also releases its remaining resources. A render target owns its texture. Disposing the borrowed texture has no effect. Reading or sampling it while drawing into the target throws. Cubemaps are for material maps.
-- `SetShapesTexture` keeps a reference until reset or disposal. `ShapesTexture` is null when using the built-in atlas. Capture with `window.Capture()`. The desktop backend determines clipboard image and window icon support.
+- [Edit RGBA8 pixels in place](PixelEdits.md) with `Image.EditRgba`. Use `CopyColorsTo` for a separate copy.
+- `Image.Draw` requires distinct images and whole-pixel rectangles inside their bounds.
+- `Texture.Update` accepts RGBA8 colors. `UpdateBytes` takes tightly packed bytes in the texture's uncompressed format.
+- `Color.ReadPixel` accepts uncompressed formats. `WritePixel` accepts integer formats through `PixelFormat.R8G8B8A8`.
 
-## Text
+`window.TakeScreenshot` resolves relative paths against raylib's startup directory. Use an absolute path to control the destination. Clipboard images and window icons depend on the desktop backend.
 
-Use `DrawTextUtf8` for pre-encoded bytes. Supply valid UTF-8 without a trailing NUL. Drawing, measuring and conversion reject embedded NULs. Short conversions use stack storage and longer text rents a buffer. `Font.Measure` and `Font.GetGlyph` use raylib font metrics. Disposing a default font wrapper leaves the native built-in font available. `FontData` owns CPU glyphs. Its atlas image has an independent lifetime.
+## Text and fonts
 
-`Text` uses managed string operations to avoid shared native scratch buffers and unmanaged varargs. `Format` accepts invariant .NET composite formatting, such as `Text.Format("{0}%", 50)`. String positions and spans use UTF-16 indices. `ByteCount`, `ReadFirst`, `ReadLast` and `Encode` use UTF-8 byte lengths. Case conversion uses invariant casing. `ReplaceBetween` replaces the first delimited value and keeps the delimiters. String results have no raylib temporary-buffer limit. These are C# semantics and do not guarantee parity with C format strings or byte-based string slicing.
+Pass valid UTF-8 without NUL bytes to `DrawTextUtf8`. See [drawing labels and scores](Batches.md#reuse-labels-and-format-scores) for reusable and interpolated text.
+
+`Text.Format` uses invariant .NET composite formatting, such as `Text.Format("{0}%", 50)`. String indices count UTF-16 code units. `ByteCount`, `ReadFirst`, `ReadLast`, and `Encode` report UTF-8 byte counts.
+
+Bitmap fonts require an RGBA8 image with a key-color border along the top and left. Limit the image to 256 glyphs. For bitmap files, `LoadFont(path)` uses magenta and starts at U+0020. Dispose `FontData` and its atlas image separately.
 
 ## Shaders
 
-Pass a null stage to use the default vertex or fragment shader. Cache locations from `shader.Uniform(name)` or `shader.Attribute(name)`. A missing location returns -1. Set a scalar, vector or matrix using `shader.Set(location, value)`. For a sampler, bind the texture inside the shader scope before drawing. Rebind after a batch flush. Keep textures alive until the frame ends.
+Pass `null` for one stage to use raylib's default. This desktop OpenGL example uses the window and tile above.
 
 ```csharp
 using var shader = window.CompileShader(null, """
-    #version 330
-    uniform float red;
-    out vec4 finalColor;
-    void main() { finalColor = vec4(red, 0.0, 0.0, 1.0); }
-    """);
+	#version 330
+	uniform float red;
+	out vec4 finalColor;
+	void main() { finalColor = vec4(red, 0.0, 0.0, 1.0); }
+	""");
 int red = shader.Uniform("red");
 using (var frame = window.BeginFrame(Color.Black))
 using (frame.BeginShader(shader))
 {
-    shader.Set(red, 0.8f);
-    frame.DrawTexture(tile, Vector2.Zero, Color.White);
+	shader.Set(red, 0.8f);
+	frame.DrawTexture(tile, Vector2.Zero, Color.White);
 }
 ```
 
-The examples assume desktop OpenGL. The package checks exercise PNG round trips, copied pixels, Unicode, render target orientation, the built-in font, shader output and invalid shader source. They do not exhaustively exercise platform clipboard integration, every codec, custom font packing or GPU driver differences.
+Cache uniform and attribute locations. A missing location returns -1. Bind sampler textures inside the shader scope before drawing. Rebind after each batch flush and keep textures alive through the frame.

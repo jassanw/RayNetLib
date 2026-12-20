@@ -1,14 +1,8 @@
 # RayNetLib
 
-RayNetLib is a C#-first wrapper for [raylib 6.0](https://github.com/raysan5/raylib/releases/tag/6.0) targeting .NET 11 and C# 15.
+RayNetLib wraps [raylib 6.0](https://github.com/raysan5/raylib/releases/tag/6.0) for .NET 11 and C# 15. It uses `System.Numerics`, spans and `using` scopes for native resources. NuGet installs RayNetLib.Native automatically.
 
-RayNetLib uses `System.Numerics` for vectors and matrices. Drawing methods accept spans, so you can pass a slice of an array without copying it or supplying a separate count. Use `using` to close a window, end a frame or release a texture.
-
-The [C# API guide](https://github.com/jassanw/RayNetLib#how-raynetlib-adapts-raylib) maps familiar raylib calls to their C# equivalents.
-
-NuGet installs RayNetLib.Native automatically.
-
-Save this file as `Game.cs` and run `dotnet run --file Game.cs` with the .NET 11 SDK.
+Save as `Game.cs` and run `dotnet run --file Game.cs`. In a project that references RayNetLib, omit the `#:package` line.
 
 ```csharp
 #:package RayNetLib@1.0.0
@@ -25,10 +19,10 @@ while (!window.ShouldClose)
 }
 ```
 
-Keep the window and its drawing operations on the main thread. Disposing the frame presents it and polls input. Dispose textures before closing their window.
+Draw on the main thread. Disposing the frame presents it and polls input. Dispose textures before closing the window.
 
-The package includes official raylib builds for Windows x86, x64 and Arm64, Linux x64 and Arm64, and macOS x64 and Arm64. Linux needs glibc 2.38 or newer and libX11.so.6. Drawing needs a display and an OpenGL driver. See the [platform notes](https://github.com/jassanw/RayNetLib/blob/v1.0.0/docs/Native.md) for alternatives.
+[Supported platforms](https://github.com/jassanw/RayNetLib/blob/release/1.0/docs/Native.md) include Windows x86, x64 and Arm64, Linux x64 and Arm64, and macOS x64 and Arm64. Linux requires glibc 2.38+ and `libX11.so.6`. Drawing requires OpenGL and a display.
 
-[Source and examples](https://github.com/jassanw/RayNetLib) · [Release notes and limitations](https://github.com/jassanw/RayNetLib/blob/v1.0.0/CHANGELOG.md)
+[C# API guide](https://github.com/jassanw/RayNetLib#how-raynetlib-adapts-raylib) · [Release notes](https://github.com/jassanw/RayNetLib/blob/release/1.0/CHANGELOG.md)
 
-jassanw licenses the original RayNetLib code under MIT. Ramon Santamaria and contributors develop raylib under the zlib license. See LICENSE, raylib/LICENSE and THIRD-PARTY-NOTICES.txt in the package.
+RayNetLib by jassanw uses MIT. Raylib by Ramon Santamaria and contributors uses zlib. See `LICENSE`, `raylib/LICENSE` and `THIRD-PARTY-NOTICES.txt` in this package.

@@ -2,16 +2,12 @@
 
 ## 1.0.0
 
-The first stable release targets .NET 11, C# 15 and raylib 6.0. The native dependency is RayNetLib.Native 6.0.0. The public API retains the alpha.4 entry points.
+RayNetLib targets .NET 11 and C# 15. RayNetLib.Native 6.0.0 supplies the [official raylib desktop binaries](docs/Native.md).
 
-* Edit RGBA8 images in place and upload a texture rectangle from a larger source with an explicit row stride.
-* Draw atlas sprites and primitive collections from spans. Reuse prepared text and format a HUD without allocating a new string for every value.
-* Capture key states into caller-owned storage. A snapshot stays unchanged as the next event arrives.
-* Process audio samples and point transforms in batches. Find the first colliding point in a span.
-* Reduce overhead when a window or audio device disposes its resources in reverse creation order.
+* [Edit RGBA8 pixels](docs/PixelEdits.md) in place and upload texture regions from rows with padding.
+* [Draw sprites and shapes](docs/Batches.md) from spans in submission order. Reuse encoded labels and format changing values into a caller-provided buffer.
+* [Capture key states](docs/Desktop.md) for multiple readers in the same frame.
+* [Process audio samples, transform points and find collisions](docs/Bulk.md) in batches.
+* Reduce cleanup time when releasing window and audio resources in reverse order.
 
-### Compatibility and limits
-
-Use the [platform guide](docs/Native.md) to check native requirements. The Windows, Linux and macOS packages contain the official binaries. Optional custom builds have a separate local version. A platform listed in the package still needs its own [release checks](docs/Release.md).
-
-FLAC music streaming remains restricted because of a native ownership issue. See [media limitations](docs/Media.md). Input and drawing use the owning thread. Do not dispose, resize or edit an image again from inside a scoped edit. Batched drawing preserves order and still submits individual raylib operations.
+See [audio format limits](docs/Media.md) before streaming FLAC music.

@@ -1,32 +1,41 @@
 # Callbacks and automation
 
-raylib stores file and log callbacks process-wide. Install one group before starting concurrent work, stop callers before detaching it, and keep the registration in a `using` scope. Unspecified callbacks retain raylib's built-in behavior.
+## File and log callbacks
+
+Register one set of callbacks per process before starting concurrent work. raylib handles any operation you leave unset.
 
 ```csharp
 using RayNetLib;
 
 using var registration = new RayCallbacks
 {
-    LoadData = name => name == "tile.bin" ? [1, 2, 3] : null,
-    SaveText = (name, text) => { Console.WriteLine(text); return true; }
+	LoadData = name => name == "tile.bin" ? [1, 2, 3] : null,
+	SaveText = (name, text) => { Console.WriteLine(text); return true; }
 }.Register();
 
 byte[] tile = Files.ReadAllBytes("tile.bin");
 Files.WriteAllText("status.txt", $"Read {tile.Length} bytes");
-if (registration.LastError is { } failure) throw failure;
 ```
 
-Handlers may run on native threads. The registration roots them, waits for active handlers on disposal and records exceptions in `LastError`. Keep callbacks short. Never detach or re-enter raylib from inside a handler. The span passed to `SaveData` is valid only for the duration of that call. A null load result means failure.
+Handlers can run on native threads. Return `null` for a failed load. The `SaveData` span expires when the handler returns. Check `registration.LastError` for handler exceptions if a [file operation](Media.md) fails.
 
-`RayLog.SetLevel` configures the native threshold. The string-only `RayLog.Write` and `RayCallbacks.Log` adapters currently support Windows x64. They use the Windows x64 calling convention and UCRT. Writes always use a fixed string format. Messages delivered to the managed sink are bounded to 4,095 UTF-8 bytes. The wrapper does not expose fatal logging or arbitrary C varargs.
+Never call raylib or detach callbacks inside a handler. Stop callers before disposing the registration. Disposal waits for active handlers.
+
+`RayLog.SetLevel` sets the logging threshold. Only Windows x64 supports `RayLog.Write` and `RayCallbacks.Log`. Write literal messages at levels `Trace` through `Error`. The callback receives up to 4,095 UTF-8 bytes of formatted text.
+
+## Record and replay input
+
+Record on the [window thread](Desktop.md). Only one list can record at a time.
 
 ```csharp
 using var events = new EventList(window);
 events.StartRecording();
 using (var frame = window.BeginFrame(Color.Black))
-    frame.DrawText("Recording", 12, 12, 20, Color.White);
+	frame.DrawText("Recording", 12, 12, 20, Color.White);
 events.StopRecording();
 events.Export("input.rae");
 ```
 
-Use `EventList.Load` for raylib text event files. It parses entries in managed code and checks device indices and native capacity. Call `window.Play(events[i])` at the recorded frame. Play only trusted inputs. Events can change window state and request a screenshot. `OpenUrl` accepts plain HTTP and HTTPS addresses with restrictions on platform shell characters. The consumer tests reject a file URL without launching a browser.
+Replay only trusted files. Events can change window state or trigger screenshots. Stop recording before replay. Load the list with `EventList.Load(window, path)` and call `window.Play(events[i])` when the replay frame reaches `events[i].Frame`.
+
+`window.OpenUrl` accepts absolute HTTP and HTTPS addresses without shell metacharacters.
