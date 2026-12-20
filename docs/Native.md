@@ -27,7 +27,7 @@ For an offline source build, append the path of the pinned [source tarball](http
 
 ## Package and validate
 
-Use `--local` for development. This packs the staged subset and identifies it with a hash of the binaries in the prerelease version. Pack the managed library with `dotnet pack RayNetLib.cs -c Release -o native/feed`. Supply both packages to a local consumer. Never publish local test packages. A fresh verification uses an isolated feed and cache and compares the installed native asset against the packaged bytes.
+Use `--local` for development. This packs the staged subset and identifies it with a hash of the binaries in the prerelease version. Pack the managed library with `dotnet pack RayNetLib.cs -c Release -o native/feed`. Supply both packages to a local consumer. Never publish local test packages. The managed version is shared with the CI candidate, so use a separate NuGet cache for each pair. A fresh verification uses an isolated feed and cache and compares the installed native asset against the packaged bytes.
 
 The [CI workflow](../.github/workflows/native.yml) builds the five targets, downloads their outputs to one staging directory and runs the following commands.
 

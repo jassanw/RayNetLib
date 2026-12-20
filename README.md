@@ -11,6 +11,8 @@ See `docs/implementation.csv` for the C# operation associated with each symbol a
 
 | Source checkout guide | Topics |
 | --- | --- |
+| `docs/Native.md` | Build, package and validate desktop native assets |
+| `docs/Performance.md` | Allocation measurements, runtime comparisons, memory safety and Native AOT |
 | `docs/Desktop.md` | Input, drawing modes, camera transforms, stereo and manual timing |
 | `docs/Graphics.md` | Image processing, GPU ownership, fonts, text and shader uniforms |
 | `docs/Models.md` | Mesh transfer, instancing, model loading and animation |

@@ -141,10 +141,12 @@ These are proposed regression budgets. See the [release audit](docs/ReleaseAudit
 ### R17 · Release audit
 
 - [x] Verify the generated inventory, API compatibility and reproduction from a clean checkout. Pack with `dotnet pack RayNetLib.cs -c Release -o artifacts` and install in a fresh consumer. Inspect the package for accidental managed binding dependencies.
-- [ ] Check exports, ABI probes and real consumers per promised runtime. Start with Windows x64, then Windows x86, Linux x64 and macOS x64/Arm64. Track Native AOT and browser support as separate claims that require published consumer runs. Evaluate an independent native package only if platform coverage, required build flags or shims justify it.
+- [ ] Check exports, ABI probes and real consumers per promised runtime. Start with Windows x64, then Windows x86, Linux x64 and macOS x64/Arm64. Track Native AOT and browser support as separate claims that require published consumer runs. M1 and M2 move desktop builds to the [independent native package](docs/Native.md).
 - [x] Publish the three coverage counts, platform gaps, allocation results and API examples in the repository. Require zero unassigned entries and zero unreviewed exceptions. Keep the release labeled partial while any claimed behavior lacks evidence.
 
 ## Native distribution and performance
+
+**M1 passed on Windows x64 and x86. M2 has a five-target workflow awaiting Linux and macOS execution.** The [measurement report](docs/Performance.md) covers P01 through P05, a focused P07 review, the P08 compiler experiment and a Windows x64 P09 smoke test. P06, the wider ownership and AOT checks, and P10 remain open.
 
 Keep .NET 11 and C# 15 as the shipping target. Use the public API and package at `a8bdef9` as the compatibility baseline. Keep the native binaries identical across managed performance comparisons. Document the runtime, inputs, expected output, allocations and spread. Accept a throughput change only if it repeats outside the noise across at least five alternating pairs. A reduction in measured allocations with identical behavior can stand on its own. Retain the existing 5% regression investigation threshold.
 
