@@ -1,7 +1,9 @@
 #!/usr/bin/env dotnet
 #:property PublishAot=false
+#:property TieredCompilation=false
 #:property AllowUnsafeBlocks=true
 #:ref ../RayNetLib.cs
+#:include Rendering.cs
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -14,6 +16,12 @@ const int width = 401, height = 243;
 var original = new Color[width * height];
 new Random(51).NextBytes(MemoryMarshal.AsBytes(original.AsSpan()));
 var scratch = new Color[original.Length];
+if (args is ["--uploads-only"])
+{
+    Uploads();
+    return;
+}
+
 using var image = Image.Solid(width, height, default);
 void Reset() => image.EditRgba(p => original.CopyTo(p));
 Reset();
@@ -139,6 +147,7 @@ unsafe void RunBulk()
 
 void Uploads()
 {
+    Rendering.EnvironmentInfo();
     using var window = new Window(320, 180, "RayNetLib texture timing");
     window.SetTargetFps(0);
     const int x = 31, y = 29, w = 75, h = 41;
@@ -146,46 +155,95 @@ void Uploads()
     var packed = new Color[w * h];
     using var initial = Image.Solid(width, height, Color.Black);
     using var texture = window.Upload(initial);
+
+    const int tile = 8, columns = 48, rows = 30, tiles = columns * rows;
+    var regions = new Rect[tiles];
+    var offsets = new int[tiles];
+    var contiguous = new Color[tiles * tile * tile];
+    var blank = new Color[original.Length];
+    var partial = new Color[original.Length];
+    var tiled = new Color[original.Length];
     for (int row = 0; row < h; row++)
     {
-        original.AsSpan((row + y) * width + x, w).CopyTo(packed.AsSpan(row * w));
+        int offset = (row + y) * width + x;
+        original.AsSpan(offset, w).CopyTo(packed.AsSpan(row * w));
+        original.AsSpan(offset, w).CopyTo(partial.AsSpan(offset));
     }
 
-    var blank = new Color[w * h];
-    texture.Update(original);
-    texture.Update(area, blank);
-    void Full()
+    for (int i = 0; i < tiles; i++)
     {
-        using var frame = window.BeginFrame(Color.Black);
-        texture.Update(original);
-        frame.DrawTexture(texture, 0, 0, Color.White);
-    }
-    void Packed()
-    {
-        using var frame = window.BeginFrame(Color.Black);
-        texture.Update(area, packed);
-        frame.DrawTexture(texture, 0, 0, Color.White);
-    }
-    void Strided()
-    {
-        using var frame = window.BeginFrame(Color.Black);
-        texture.Update(area, original.AsSpan(y * width + x), width);
-        frame.DrawTexture(texture, 0, 0, Color.White);
-    }
-    void Check(string _)
-    {
-        using var read = texture.Read();
-        read.CopyColorsTo(scratch);
-        if (!scratch.AsSpan().SequenceEqual(original))
+        int left = i % columns * tile, top = i / columns * tile;
+        regions[i] = new Rect(left, top, tile, tile);
+        offsets[i] = top * width + left;
+        for (int row = 0; row < tile; row++)
         {
-            throw new InvalidDataException("GPU readback mismatch");
+            int offset = offsets[i] + row * width;
+            original.AsSpan(offset, tile).CopyTo(contiguous.AsSpan((i * tile + row) * tile));
         }
-
-        texture.Update(area, blank);
     }
-    Console.WriteLine($"upload_bytes,{original.Length * 4},{packed.Length * 4}");
-    Compare("fullFrame", "full", "strided", 20, Full, Strided, Check);
-    Compare("packedFrame", "packed", "strided", 20, Packed, Strided, Check);
+
+    for (int row = 0; row < rows * tile; row++)
+    {
+        original.AsSpan(row * width, columns * tile).CopyTo(tiled.AsSpan(row * width));
+    }
+
+    void PackedTiles()
+    {
+        for (int i = 0; i < tiles; i++)
+        {
+            texture.Update(regions[i], contiguous.AsSpan(i * tile * tile, tile * tile));
+        }
+    }
+    void StridedTiles()
+    {
+        for (int i = 0; i < tiles; i++)
+        {
+            texture.Update(regions[i], original.AsSpan(offsets[i]), width);
+        }
+    }
+
+    (string Name, string Variant, int Calls, Action Update, Color[] Expected)[] cases = [
+        ("upload", "full", 1, () => texture.Update(original), original),
+        ("upload", "packed", 1, () => texture.Update(area, packed), partial),
+        ("upload", "strided", 1, () => texture.Update(area, original.AsSpan(y * width + x), width), partial),
+        ("tiles", "packed", tiles, PackedTiles, tiled),
+        ("tiles", "strided", tiles, StridedTiles, tiled)
+    ];
+    Console.WriteLine("kind,workload,round,variant,calls,submission_us,through_readback_us,managed_bytes");
+    for (int round = -3; round <= Rendering.Rounds; round++)
+    {
+        for (int step = 0; step < cases.Length; step++)
+        {
+            var test = cases[round % 2 == 0 ? step : cases.Length - 1 - step];
+            texture.Update(blank);
+            long start = Stopwatch.GetTimestamp();
+            long ticks, bytes;
+            using (var frame = window.BeginFrame(Color.Black))
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                long updateStart = Stopwatch.GetTimestamp();
+                test.Update();
+                ticks = Stopwatch.GetTimestamp() - updateStart;
+                bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+                frame.DrawTexture(texture, 0, 0, Color.White);
+            }
+
+            using var read = texture.Read();
+            long through = Stopwatch.GetTimestamp() - start;
+            read.CopyColorsTo(scratch);
+            if (!scratch.AsSpan().SequenceEqual(test.Expected))
+            {
+                throw new InvalidDataException($"{test.Name}/{test.Variant} texture readback mismatch.");
+            }
+
+            if (round == -3)
+            {
+                Rendering.Output($"{test.Name}-{test.Variant}", scratch);
+            }
+
+            Rendering.Sample(test.Name, round, test.Variant, test.Calls, ticks, through, bytes);
+        }
+    }
 }
 
 static void Compare(string operation, string first, string second, int iterations, Action old, Action current, Action<string> validate)

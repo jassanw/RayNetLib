@@ -8,7 +8,7 @@ Check results against raylib and preserve the 1.0.0 API. [Compare time and manag
 - [x] **Line intersections.** Test segments in C# while preserving raylib's endpoint and parallel-line rules.
 - [x] **SIMD image processing.** Speed up [RGBA8 alpha clearing and horizontal flips](docs/PixelEdits.md). Check odd row widths and every alpha cutoff against scalar results.
 - [x] **Batch geometry.** [Project points in spans and find the first intersecting segment](docs/Bulk.md#project-a-batch-of-points) without allocating.
-- [ ] **Rendering benchmarks.** Measure sprites, text and texture uploads. Separate CPU submission time from frame latency and GPU work.
+- [x] **Rendering benchmarks.** [Measured sprites, text and texture uploads](docs/Rendering.md) against 1.0.0 on Windows x64. Small RGBA8 tile updates used 14–16% less CPU submission time. Readback and frame latency showed no repeatable gain. GPU execution time remains unmeasured.
 
 ## Verify the remaining desktop operations
 

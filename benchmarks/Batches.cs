@@ -1,12 +1,15 @@
 #!/usr/bin/env dotnet
 #:property PublishAot=false
+#:property TieredCompilation=false
 #:ref ../RayNetLib.cs
 #:include ../tests/BatchChecks.cs
+#:include Rendering.cs
 
 using System.Diagnostics;
 using System.Numerics;
 using RayNetLib;
 
+Rendering.EnvironmentInfo();
 using var window = new Window(320, 180, "RayNetLib batches", WindowFlags.Hidden);
 window.SetTargetFps(0);
 BatchChecks.Windowed(window);
@@ -30,7 +33,7 @@ for (int i = 0; i < sprites.Length; i++)
     sprites[i] = new(new Rect((i & 1) * 8, 0, 8, 8), rects[i], ink);
 }
 
-Console.WriteLine("workload,round,variant,draw_calls,submission_us,through_readback_us,managed_bytes");
+Console.WriteLine("kind,workload,round,variant,calls,submission_us,through_readback_us,managed_bytes");
 Measure("atlas", sprites.Length, f =>
 {
     foreach (ref readonly var s in sprites.AsSpan())
@@ -91,7 +94,7 @@ void Measure(string name, int count, Action<Frame> individual, Action<Frame> bat
 {
     var expected = new Color[320 * 180];
     var observed = new Color[expected.Length];
-    for (int round = -3; round <= 6; round++)
+    for (int round = -3; round <= Rendering.Rounds; round++)
     {
         for (int step = 0; step < 2; step++)
         {
@@ -123,26 +126,15 @@ void Measure(string name, int count, Action<Frame> individual, Action<Frame> bat
                 }
 
                 observed.CopyTo(expected, 0);
+                Rendering.Output(name, expected);
             }
             else if (!observed.AsSpan().SequenceEqual(expected))
             {
                 throw new InvalidDataException($"{name} output changed.");
             }
 
-            if (round <= 0)
-            {
-                continue;
-            }
-
-            if (ticks <= 0 || (!old && bytes != 0))
-            {
-                throw new InvalidDataException($"{name} timing or allocation failure, {bytes} bytes.");
-            }
-
-            double throughReadback = frameTicks * 1e6 / Stopwatch.Frequency;
-            double us = ticks * 1e6 / Stopwatch.Frequency;
-            string variant = old ? "individual" : "batch";
-            Console.WriteLine(FormattableString.Invariant($"{name},{round},{variant},{count},{us:F2},{throughReadback:F2},{bytes}"));
+            Rendering.Sample(name, round, old ? "individual" : "batch", count, ticks, frameTicks, bytes,
+                allowAllocation: old && name == "formatted");
         }
     }
 }

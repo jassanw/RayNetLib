@@ -373,8 +373,8 @@ IsTextureValid,generated,native,Window.CreateRenderTarget|Window.LoadTexture|Win
 UnloadTexture,generated,native,Mesh.ToModel|Model.Dispose|Texture.Dispose|Window.CreateRenderTarget|Window.LoadModel|Window.LoadTexture|Window.Upload|Window.UploadCubemap,GraphicsChecks.cs,win-x64|win-x86
 IsRenderTextureValid,generated,native,Window.CreateRenderTarget,PixelChecks.cs,win-x64|win-x86
 UnloadRenderTexture,generated,native,RenderTarget.Dispose|Window.CreateRenderTarget,GraphicsChecks.cs,win-x64|win-x86
-UpdateTexture,generated,native,Texture.UpdateBytes,PixelChecks.cs,win-x64|win-x86
-UpdateTextureRec,generated,native,Texture.UpdateBytes,GraphicsChecks.cs,win-x64|win-x86
+UpdateTexture,generated,native,Texture.Update|Texture.UpdateBytes,PixelChecks.cs,win-x64|win-x86
+UpdateTextureRec,generated,native,Texture.Update|Texture.UpdateBytes,GraphicsChecks.cs,win-x64|win-x86
 GenTextureMipmaps,generated,native,Texture.GenerateMipmaps,PixelChecks.cs,win-x64|win-x86
 SetTextureFilter,generated,native,Texture.SetFilter,PixelChecks.cs,win-x64|win-x86
 SetTextureWrap,generated,native,Texture.SetWrap,PixelChecks.cs,win-x64|win-x86

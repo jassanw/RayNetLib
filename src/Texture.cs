@@ -90,22 +90,27 @@ public sealed unsafe class Texture : IDisposable
         return new(NativeMethods.LoadImageFromTexture(Surface));
     }
 
-    public void Update(ReadOnlySpan<Color> pixels) => Update(new Rect(0, 0, Width, Height), pixels);
-
-    public void Update(Rect region, ReadOnlySpan<Color> pixels)
-    {
-        if (Format != PixelFormat.R8G8B8A8)
-        {
-            throw new InvalidOperationException("An RGBA8 texture is required.");
-        }
-
-        UpdateBytes(region, MemoryMarshal.AsBytes(pixels));
-    }
-
-    /// <summary>Updates an RGBA8 rectangle. The source stride counts colors between consecutive row starts.</summary>
-    public void Update(Rect region, ReadOnlySpan<Color> pixels, int sourceStride)
+    public void Update(ReadOnlySpan<Color> pixels)
     {
         var texture = Surface;
+        UpdateRgba(texture, new Rect(0, 0, texture.width, texture.height), pixels);
+    }
+
+    public void Update(Rect region, ReadOnlySpan<Color> pixels) => UpdateRgba(Surface, region, pixels);
+
+    private static void UpdateRgba(N.Texture texture, Rect region, ReadOnlySpan<Color> pixels)
+    {
+        int count = ValidateRgba(texture, region);
+        if (pixels.Length != count)
+        {
+            throw new ArgumentException("The data must match the dimensions and format.", nameof(pixels));
+        }
+
+        Upload(texture, region, MemoryMarshal.AsBytes(pixels));
+    }
+
+    private static int ValidateRgba(N.Texture texture, Rect region)
+    {
         if (texture.format != (int)PixelFormat.R8G8B8A8)
         {
             throw new InvalidOperationException("An RGBA8 texture is required.");
@@ -115,16 +120,25 @@ public sealed unsafe class Texture : IDisposable
         int width = (int)region.Width;
         int height = (int)region.Height;
         Image.ValidateSize(width, height);
+        return width * height;
+    }
+
+    /// <summary>Updates an RGBA8 rectangle. The source stride counts colors between consecutive row starts.</summary>
+    public void Update(Rect region, ReadOnlySpan<Color> pixels, int sourceStride)
+    {
+        var texture = Surface;
+        int count = ValidateRgba(texture, region);
+        int width = (int)region.Width;
+        int height = (int)region.Height;
         ArgumentOutOfRangeException.ThrowIfLessThan(sourceStride, width);
         if ((height - 1L) * sourceStride + width > pixels.Length)
         {
             throw new ArgumentException("Source does not include the last row.", nameof(pixels));
         }
 
-        int count = width * height;
         if (sourceStride == width || height == 1)
         {
-            Update(region, pixels[..count]);
+            Upload(texture, region, MemoryMarshal.AsBytes(pixels[..count]));
             return;
         }
 
@@ -137,7 +151,7 @@ public sealed unsafe class Texture : IDisposable
                 pixels.Slice(y * sourceStride, width).CopyTo(packed[(y * width)..]);
             }
 
-            Update(region, packed[..count]);
+            Upload(texture, region, MemoryMarshal.AsBytes(packed[..count]));
         }
         finally
         {
@@ -151,8 +165,8 @@ public sealed unsafe class Texture : IDisposable
     public void UpdateBytes(Rect region, ReadOnlySpan<byte> pixels)
     {
         var texture = Surface;
-        Image.ValidateRegion(region, Width, Height);
-        Image.RequireFormat(Format);
+        Image.ValidateRegion(region, texture.width, texture.height);
+        Image.RequireFormat((PixelFormat)texture.format);
         int width = checked((int)region.Width);
         int height = checked((int)region.Height);
         Image.ValidateSize(width, height);
@@ -162,9 +176,14 @@ public sealed unsafe class Texture : IDisposable
             throw new ArgumentException("The data must match the dimensions and format.", nameof(pixels));
         }
 
+        Upload(texture, region, pixels);
+    }
+
+    private static void Upload(N.Texture texture, Rect region, ReadOnlySpan<byte> pixels)
+    {
         fixed (byte* data = pixels)
         {
-            if (width == Width && height == Height)
+            if ((int)region.Width == texture.width && (int)region.Height == texture.height)
             {
                 NativeMethods.UpdateTexture(texture, data);
             }
