@@ -141,19 +141,19 @@ These are proposed regression budgets. See the [release audit](docs/ReleaseAudit
 ### R17 · Release audit
 
 - [x] Verify the generated inventory, API compatibility and reproduction from a clean checkout. Pack with `dotnet pack RayNetLib.cs -c Release -o artifacts` and install in a fresh consumer. Inspect the package for accidental managed binding dependencies.
-- [ ] Check exports, ABI probes and real consumers per promised runtime. Start with Windows x64, then Windows x86, Linux x64 and macOS x64/Arm64. Track Native AOT and browser support as separate claims that require published consumer runs. M1 and M2 move desktop builds to the [independent native package](docs/Native.md).
+- [ ] Check exports, ABI probes and real consumers per promised runtime. Cover Windows x86, x64 and Arm64, Linux x64 and Arm64, and macOS x64 and Arm64. Track Native AOT and browser support as separate claims that require published consumer runs. M1 and M2 move desktop builds to the [independent native package](docs/Native.md).
 - [x] Publish the three coverage counts, platform gaps, allocation results and API examples in the repository. Require zero unassigned entries and zero unreviewed exceptions. Keep the release labeled partial while any claimed behavior lacks evidence.
 
 ## Native distribution and performance
 
-**M1 passed on Windows x64 and x86. M2 has a five-target workflow awaiting Linux and macOS execution.** The [measurement report](docs/Performance.md) covers P01 through P05, a focused P07 review, the P08 compiler experiment and a Windows x64 P09 smoke test. P06, the wider ownership and AOT checks, and P10 remain open.
+**M1 passed on Windows x64 and x86. M2 packages seven official binaries. Windows Arm64, Linux and macOS still need matching host runs.** The [measurement report](docs/Performance.md) covers P01 through P05, a focused P07 review, the P08 compiler experiment and a Windows x64 P09 smoke test. P06 starts with pixel operations. The wider ownership and AOT checks and P10 remain open.
 
 Keep .NET 11 and C# 15 as the shipping target. Use the public API and package at `a8bdef9` as the compatibility baseline. Keep the native binaries identical across managed performance comparisons. Document the runtime, inputs, expected output, allocations and spread. Accept a throughput change only if it repeats outside the noise across at least five alternating pairs. A reduction in measured allocations with identical behavior can stand on its own. Retain the existing 5% regression investigation threshold.
 
 | Milestone | Deliverable | Acceptance |
 | --- | --- | --- |
 | M1 | Build pinned raylib 6.0 for win-x64 and win-x86, distribute it through RayNetLib.Native and remove the Raylib-cs dependency | Check exports and ABI. Install the two packages in a fresh cache, compare the managed API and run the window and muted mixer scenarios. |
-| M2 | Add linux-x64, osx-x64 and osx-arm64, automate per-host builds and assemble one five-runtime package | Each matching host must load the packaged library, pass the C probe and run the headless consumer. Prevent promotion of incomplete packages. |
+| M2 | Add win-arm64, linux-x64, linux-arm64, osx-x64 and osx-arm64. Package the official archives by default and retain custom compilation | Each matching host must load the packaged library, pass the C probe and run the headless consumer. Prevent promotion of incomplete packages. |
 
 Preserve upstream codec defaults and automatic frame control. M3 and FLAC changes are outside these milestones.
 
@@ -164,8 +164,24 @@ Preserve upstream codec defaults and automatic frame control. M3 and FLAC change
 | P03 | Inspect JIT output | Capture disassembly for representative calls and identify the code actually executed. |
 | P04 | Evaluate selective GC transition suppression | Review one bounded leaf in the pinned C source. Compare normal and suppressed imports in isolation before changing the generator. |
 | P05 | Reduce UTF-8 conversion costs | Check short and long inputs, Unicode, null termination and the original text API. |
-| P06 | Evaluate SIMD for bulk pixels and geometry | Compare scalar and vector paths, including tails, on supported CPUs and keep the fallback. |
+| P06 | Evaluate SIMD for bulk pixels, audio, geometry and collision queries | Compare scalar and vector paths, including tails, on supported CPUs and keep the fallback. |
 | P07 | Review ownership and unsafe boundaries | Trace allocation, borrowing, transfer, failure and disposal through public lifetime tests. |
 | P08 | Evaluate C# memory safety preview | Run an isolated compiler experiment. Keep preview requirements out of the NuGet library. |
 | P09 | Verify Native AOT | Publish and execute a trimmed consumer. Record tested RIDs and diagnostics. |
 | P10 | Compare Raylib-cs and Hexa.NET.Raylib | Run equivalent public operations in separate processes. Record package versions, native hashes and output checks. |
+
+## P06. SIMD for bulk operations
+
+Start with existing public methods. Keep a scalar reference and the same native library for every comparison. An API addition needs a use case that cannot be expressed efficiently through the existing API.
+
+| ID | Work | Evidence required to ship |
+| --- | --- | --- |
+| P06.1 | Establish scalar, native raylib and accelerated baselines | Time the same inputs and public calls. Verify all output bytes outside the timer. Record CPU, runtime, binary hashes, distribution and managed bytes. |
+| P06.2 | Dispatch and scalar fallback | Prefer vectorized .NET span operations. Use portable intrinsics only for missing operations. Check the emitted instructions and run with hardware intrinsics disabled. |
+| P06.3 | Bulk pixel edits | Start with RGBA8 inversion and exact color replacement. Preserve alpha semantics, format conversion, mipmap guards and disposal. Check odd sizes and full images. |
+| P06.4 | Audio sample processing | Measure gain and format conversion on mono and interleaved blocks. Specify clipping, rounding and nonfinite inputs. Check callback allocations and deadlines. |
+| P06.5 | Geometry transforms | Compare batched point and direction transforms against System.Numerics. Test matrix order, translation, in-place updates and overlapping slices. |
+| P06.6 | Collision queries | Measure batches of point and shape tests against existing queries. Preserve boundary, degenerate shape and first-hit behavior. Include mixed hits and misses. |
+| P06.7 | Differential and edge tests | Cover empty inputs where valid, short inputs, every vector tail, guard values and invalid owners. Require exact integer results. Specify tolerances, NaNs, infinities and signed zero before changing float paths. |
+| P06.8 | Performance and allocation checks | Run at least five alternating pairs after warmup. Require repeatable gains outside noise, investigate regressions over 5%, and measure native memory separately from managed bytes. |
+| P06.9 | Cross-platform validation | Run the packaged tests on x86, x64 and Arm64 with SIMD enabled and disabled. Record host-specific timings and JIT output before claiming a gain on each architecture. |
