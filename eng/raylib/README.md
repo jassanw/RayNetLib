@@ -25,9 +25,9 @@ The [coverage inventory](../../docs/raylib-6.0-coverage.csv) follows the order o
 
 | Symbol | Decision |
 | --- | --- |
-| `TraceLog` | Skip the C variadic import. R13 owns a safe logging adapter. |
-| `TextFormat` | Skip the C variadic import. R09 owns formatting and transient result handling. |
-| `SetTraceLogCallback` | Import the fixed registration function with an opaque `nint`. The callback takes a platform-specific `va_list`. R13 must verify a bridge before registering a managed callback. |
+| `TraceLog` | The generator omits this variadic signature. Windows x64 uses a fixed string-only adapter in Callbacks.cs. |
+| `TextFormat` | The generator omits this variadic signature. Text.Format uses invariant .NET composite formatting. |
+| `SetTraceLogCallback` | Import the fixed registration function with an opaque `nint`. The callback takes a platform-specific `va_list`. The UCRT bridge in Callbacks.cs supports Windows x64 only. |
 
 The [method emitter](../../tools/MethodEmitter.cs) rejects an unexpected variadic declaration. Review these decisions again on upgrades. Never pass arbitrary text as a C format string.
 
@@ -41,7 +41,13 @@ dotnet run --file tests/abi/Check.cs
 dotnet run --file tests/abi/Check.cs -- --wrong-offset
 ```
 
-The first command checks all 600 exports in the loaded raylib library and matches the 598 fixed import names in the built assembly. It also builds a temporary C library from the pinned header and compares struct and field sizes, alignments, offsets, aliases, enum values and by-value calls. The second is a negative control. Require exit 1 with `BoneInfo.name offset: C 0, managed 1`. A compiler or loader error does not qualify. This probe covers Windows x64 only.
+The first command checks all 600 exports in the loaded raylib library and matches the 598 fixed import names in the built assembly. It also builds a temporary C library from the pinned header and compares struct and field sizes, alignments, offsets, aliases, enum values and by-value calls. The second is a negative control. Require exit 1 with `BoneInfo.name offset: C 0, managed 1`. A compiler or loader error does not qualify. Use matching compiler and .NET process architectures. Windows x86 also passed with an x86 compiler and x86 .NET 11 runtime. Unix hosts need a C11 compiler selected by `CC`. Unix execution remains unverified.
+
+## Audit public operations
+
+Run `dotnet run --file tools/AuditCoverage.cs` after changing wrappers or adding scenarios. Use `-- --check` for a read-only check. The tool walks compiled call instructions from each public operation through internal helpers until it reaches a native method or another public entry point. It groups overloads by name. The audit verifies adapter member names from [managed-adapters.csv](../../docs/managed-adapters.csv) and fixture names from [consumer-scenarios.csv](../../docs/consumer-scenarios.csv). Only add a scenario after inspecting a passing run on each listed target.
+
+The [operation report](../../docs/implementation.csv) records a static path or reviewed adapter. An empty fixture means there is no recorded behavioral evidence for that row. The audit itself does not run the tests.
 
 ## Check the package boundary
 

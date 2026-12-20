@@ -2,9 +2,9 @@
 
 A C# developer should be able to use every public capability in [raylib.h](https://github.com/raysan5/raylib/blob/dbc56a87da87d973a9c5baa4e7438a9d20121d28/src/raylib.h) from a .NET 11 NuGet package. Generate internal declarations from upstream metadata. Design the public C# 15 API by hand around ownership, spans, value types and scoped drawing.
 
-**Phase 1 is complete on Windows x64.** R01 through R03 generated [598 fixed imports](src/NativeMethods.g.cs) and [native layouts](src/NativeTypes.g.cs). The public API still uses the original 16 functions. The two variadic functions need separate adapters for logging (R13) and formatting (R09). See the [maintainer guide](eng/raylib/README.md) to regenerate and verify the bindings.
+**R01 through R16 are implemented. The release is still an alpha.** The [operation map](docs/implementation.csv) covers all 600 names with 538 native call paths and 62 explicit adapters. The [release audit](docs/ReleaseAudit.md) records consumer scenarios for 265 symbols. The other 335 have no recorded scenario. The map distinguishes the native declarations, C# operations and observed behavior.
 
-**Next up is R04.** Start with window dimensions and monitor queries. The [function inventory](docs/raylib-6.0-coverage.csv) assigns all 600 functions to work items. R04 through R17 are planned.
+**R17 remains open for additional runtime and behavioral verification.** The [function inventory](docs/raylib-6.0-coverage.csv) assigns all 600 functions to work items. The [maintainer guide](eng/raylib/README.md) explains regeneration, ABI checks and auditing.
 
 ## Baseline and finish line
 
@@ -109,7 +109,7 @@ Use this checklist for every PR. Record the affected CSV rows, exact commands an
 
 ### Feature acceptance tests
 
-The paths below identify the primary handwritten files under `src/`. Each row also owns its matching consumer tests, sample and benchmark cases. The proposed files stay at the top level to match the current file-based project.
+These are the original acceptance targets and proposed file names. See the [release audit](docs/ReleaseAudit.md) for what ran, including gaps and the actual fixture paths.
 
 | Item | Primary files | Real consumer scenario and pass condition | Hot path to measure |
 | --- | --- | --- | --- |
@@ -140,6 +140,6 @@ These are proposed regression budgets. Only the current polygon and short drawin
 
 ### R17 · Release audit
 
-- [ ] Verify the generated inventory, API compatibility and reproduction from a clean checkout. Pack with `dotnet pack RayNetLib.cs -c Release -o artifacts` and install in a fresh consumer. Inspect the package for accidental managed binding dependencies.
+- [x] Verify the generated inventory, API compatibility and reproduction from a clean checkout. Pack with `dotnet pack RayNetLib.cs -c Release -o artifacts` and install in a fresh consumer. Inspect the package for accidental managed binding dependencies.
 - [ ] Check exports, ABI probes and real consumers per promised runtime. Start with Windows x64, then Windows x86, Linux x64 and macOS x64/Arm64. Track Native AOT and browser support as separate claims that require published consumer runs. Evaluate an independent native package only if platform coverage, required build flags or shims justify it.
-- [ ] Publish the three coverage counts, platform gaps, allocation results and API examples. Require zero unassigned entries and zero unreviewed exceptions. Keep the release labeled partial while any claimed behavior lacks evidence.
+- [x] Publish the three coverage counts, platform gaps, allocation results and API examples in the repository. Require zero unassigned entries and zero unreviewed exceptions. Keep the release labeled partial while any claimed behavior lacks evidence.

@@ -1,12 +1,21 @@
 # RayNetLib
 
 RayNetLib is a .NET 11 and C# 15 wrapper for [raylib 6.0](https://github.com/raysan5/raylib/releases/tag/6.0).
-This first release covers a window, basic 2D drawing, RGBA colors, polygon hit testing and segment intersections.
+The alpha package covers desktop input, 2D and 3D drawing, images, textures, shaders, text, models, files, automation, audio and streaming. Public wrappers use scoped drawing, disposable resource owners, spans and System.Numerics. Native declarations stay internal.
 
 In the source checkout, `ROADMAP.md` describes the binding generator design, delivery order and performance goals.
 `docs/raylib-6.0-coverage.csv` maps each raylib 6.0 function to a work item.
 `eng/raylib/README.md` explains how to regenerate and verify the internal bindings.
 The generated sources are checked in, so building the package requires no generator step.
+See `docs/implementation.csv` for the C# operation associated with each symbol and `docs/ReleaseAudit.md` for platform results and open gaps. Full behavioral parity remains unverified.
+
+| Source checkout guide | Topics |
+| --- | --- |
+| `docs/Desktop.md` | Input, drawing modes, camera transforms, stereo and manual timing |
+| `docs/Graphics.md` | Image processing, GPU ownership, fonts, text and shader uniforms |
+| `docs/Models.md` | Mesh transfer, instancing, model loading and animation |
+| `docs/Media.md` | File buffers, data conversions, music and audio callbacks |
+| `docs/Callbacks.md` | Native log and file callbacks, input recording and replay |
 
 ## Draw a frame
 
@@ -47,9 +56,10 @@ Install the .NET 11 SDK. Run the commands from the repository root.
 dotnet build RayNetLib.cs -c Release
 dotnet pack RayNetLib.cs -c Release -o artifacts
 dotnet run --file samples/Hello.cs
+dotnet run --file samples/Studio.cs
 ```
 
-The sample changes the pointer color inside a triangle. Press Escape to exit.
+Hello changes the pointer color inside a triangle. Studio draws a textured rotating cube. Press Space to pause Studio or Escape to exit. Add `-- --smoke` to Studio to close after five frames.
 
 RayNetLib calls raylib directly through source-generated P/Invoke.
 [Raylib-cs 8.1.0](https://www.nuget.org/packages/Raylib-cs/8.1.0) supplies only the native assets.
@@ -61,15 +71,19 @@ Windowed apps need a display and graphics drivers.
 ```sh
 dotnet run --file Verify.cs
 dotnet run --file Verify.cs -- --window
+dotnet run --file Verify.cs -- --window --audio
+dotnet run --file tools/GenerateBindings.cs -- --check
+dotnet run --file tools/AuditCoverage.cs -- --check
 ```
 
-Each run packs the library and builds a consumer against the local package in an isolated NuGet cache.
-The default checks run without a display. They test color conversion, collision results and managed allocations.
-The optional window check opens and closes a window, draws several frames and reopens the window.
+Each `Verify.cs` run packs the library and builds a consumer against the local package in an isolated NuGet cache.
+The default checks cover geometry, images, Unicode, files, native buffers, wave data and file callbacks without opening a display.
+The window checks require desktop OpenGL and exercise rendering, readback, animation, input replay and reopening. The audio checks require an output device and mute the raylib mixer. Run either option independently or combine them.
 The allocation checks count bytes on the calling thread after warmup. They exclude native and GPU memory.
 
 Run the polygon benchmark in Release mode with BenchmarkDotNet's in-process toolchain.
 
 ```sh
 dotnet run --file benchmarks/Geometry.cs -c Release -- --filter "*" --inProcess
+dotnet run --file benchmarks/HotPaths.cs -c Release -- --filter "*" --inProcess
 ```
