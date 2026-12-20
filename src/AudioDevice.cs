@@ -48,6 +48,9 @@ public sealed class AudioDevice : IDisposable
     internal static float Unit(float value) => value is >= 0 and <= 1
         ? value : throw new ArgumentOutOfRangeException(nameof(value));
 
+    internal static float Pan(float value) => value is >= -1 and <= 1
+        ? value : throw new ArgumentOutOfRangeException(nameof(value));
+
     internal static float Positive(float value) => value > 0 && float.IsFinite(value)
         ? value : throw new ArgumentOutOfRangeException(nameof(value));
 

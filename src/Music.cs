@@ -89,7 +89,7 @@ public sealed unsafe class Music : IDisposable
     public void Update() => NativeMethods.UpdateMusicStream(Native);
     public void SetVolume(float value) => NativeMethods.SetMusicVolume(Native, AudioDevice.Unit(value));
     public void SetPitch(float value) => NativeMethods.SetMusicPitch(Native, AudioDevice.Positive(value));
-    public void SetPan(float value) => NativeMethods.SetMusicPan(Native, AudioDevice.Unit(value));
+    public void SetPan(float value) => NativeMethods.SetMusicPan(Native, AudioDevice.Pan(value));
 
     public void Seek(float seconds)
     {

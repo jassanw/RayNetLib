@@ -64,7 +64,7 @@ public sealed class Sound : IDisposable
     public void Stop() => NativeMethods.StopSound(Native);
     public void SetVolume(float value) => NativeMethods.SetSoundVolume(Native, AudioDevice.Unit(value));
     public void SetPitch(float value) => NativeMethods.SetSoundPitch(Native, AudioDevice.Positive(value));
-    public void SetPan(float value) => NativeMethods.SetSoundPan(Native, AudioDevice.Unit(value));
+    public void SetPan(float value) => NativeMethods.SetSoundPan(Native, AudioDevice.Pan(value));
 
     public unsafe void Update(ReadOnlySpan<float> samples)
     {

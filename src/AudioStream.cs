@@ -46,7 +46,7 @@ public sealed class AudioStream : IDisposable
     public void Stop() => NativeMethods.StopAudioStream(Native);
     public void SetVolume(float value) => NativeMethods.SetAudioStreamVolume(Native, AudioDevice.Unit(value));
     public void SetPitch(float value) => NativeMethods.SetAudioStreamPitch(Native, AudioDevice.Positive(value));
-    public void SetPan(float value) => NativeMethods.SetAudioStreamPan(Native, AudioDevice.Unit(value));
+    public void SetPan(float value) => NativeMethods.SetAudioStreamPan(Native, AudioDevice.Pan(value));
 
     public void Update(ReadOnlySpan<float> samples) => UpdateCore(MemoryMarshal.AsBytes(samples), 32);
     public void Update(ReadOnlySpan<short> samples) => UpdateCore(MemoryMarshal.AsBytes(samples), 16);

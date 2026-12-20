@@ -62,6 +62,8 @@ using var gain = stream.AttachProcessor(static samples =>
 stream.Play();
 ```
 
+Sound, music and stream pan range from -1 (left) through 0 (center) to 1 (right).
+
 Use interleaved 8-bit unsigned, 16-bit signed or 32-bit float data for `Update`. Check `NeedsData` and keep each update within one native sub-buffer. To control sub-buffer size call `audio.SetDefaultBufferSize(frames)` before creating the stream. In callback mode `SetSource` fills interleaved 32-bit floats. Select `SetSource16` for signed shorts and `SetSource8` for unsigned bytes. A stream processor receives stereo floats after format conversion. `audio.AttachProcessor` receives the stereo mix before device volume. These assumptions match the bundled desktop runtime.
 
 Callbacks run on the native mixer thread. Avoid allocation, locking, I/O and calls back into raylib. The spans expire on return. Keep control operations on the device thread. An exception silences the affected block, leaves the exception on the registration's `Failure` property and disables further user calls for that registration. Dispose the registration to detach it. The [native mixer lock](https://github.com/raysan5/raylib/blob/dbc56a87da87d973a9c5baa4e7438a9d20121d28/src/raudio.c#L2250-L2369) synchronizes detachment with the last invocation.

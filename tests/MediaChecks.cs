@@ -113,6 +113,21 @@ public static class MediaChecks
         Check(Files.Count(root, "DIRS*") == 1 && Files.Count(root, "FILES*", true) == 3);
         Check(Files.List(root, ".bin", recursive: true).Length == 2);
         Check(Files.List(root, ".txt;.bin", recursive: true).Length == 3);
+        Check(Files.Count(root) == 2);
+        var listing = Files.List(root);
+        Check(listing.Length == 2 && listing.Contains(child) && listing.Contains(file));
+        var before = Files.WorkingDirectory;
+        try
+        {
+            Files.WorkingDirectory = root;
+            Check(Files.GetLength("media.bin") == 4);
+            Files.ExportAsCode("payload.h", [0x12, 0xab, 0xff]);
+            var exported = File.ReadAllText("payload.h");
+            Check(exported.Contains("PAYLOAD_DATA_SIZE") && string.Concat(exported.Where(c => !char.IsWhiteSpace(c))).Contains("0x12,0xab,0xff"));
+            Throws<ArgumentException>(() => Files.ExportAsCode("empty.h", []));
+        }
+        finally { Files.WorkingDirectory = before; }
+        Check(Files.WorkingDirectory == before && Files.Exists(Path.Join(root, "payload.h")));
         var moved = Path.Join(root, "moved.bin");
         Files.Move(copy, moved);
         Check(!Files.Exists(copy) && Files.Exists(moved));
@@ -139,6 +154,10 @@ public static class MediaChecks
         Throws<ArgumentOutOfRangeException>(() => copy.Crop(0..101));
         copy.ConvertTo(48000, channels: 2, bitsPerSample: 16);
         Check(copy.Channels == 2 && copy.BitsPerSample == 16);
+        var header = Path.Join(root, "clip.h");
+        copy.ExportAsCode(header);
+        var code = File.ReadAllText(header);
+        Check(code.Contains("CLIP_FRAME_COUNT") && code.Contains("CLIP_DATA[400]"));
         copy.Dispose();
         copy.Dispose();
         Throws<ObjectDisposedException>(() => copy.Clone());
@@ -151,7 +170,13 @@ public static class MediaChecks
         return Wave.Load(path);
     }
 
-    public static void Windowed(Window window) => _ = window.HasDroppedFiles;
+    public static void Windowed(Window window)
+    {
+        bool pending = window.HasDroppedFiles;
+        string[] dropped = window.TakeDroppedFiles();
+        Check((dropped.Length > 0) == pending);
+        Check(!window.HasDroppedFiles && window.TakeDroppedFiles().Length == 0);
+    }
 
     public static void Audio()
     {
@@ -169,6 +194,12 @@ public static class MediaChecks
             using var sound = Sound.FromWave(device, wave);
             using var alias = sound.CreateAlias();
             Throws<InvalidOperationException>(() => sound.Dispose());
+            alias.SetVolume(0.4f);
+            alias.SetPitch(1.25f);
+            alias.SetPan(-1);
+            Throws<ArgumentOutOfRangeException>(() => alias.SetPan(-1.01f));
+            Throws<ArgumentOutOfRangeException>(() => alias.SetVolume(1.01f));
+            Throws<ArgumentOutOfRangeException>(() => alias.SetPitch(0));
             alias.Play();
             Check(alias.IsPlaying);
             alias.Pause();
@@ -184,6 +215,12 @@ public static class MediaChecks
             using var music = Music.Load(device, encoded, ".wav");
             Array.Clear(encoded);
             GC.Collect();
+            music.SetVolume(0.75f);
+            music.SetPitch(0.8f);
+            music.SetPan(-0.25f);
+            Throws<ArgumentOutOfRangeException>(() => music.SetPan(1.01f));
+            Throws<ArgumentOutOfRangeException>(() => music.SetPitch(float.PositiveInfinity));
+            Throws<ArgumentOutOfRangeException>(() => music.SetVolume(float.NaN));
             music.Play();
             music.Update();
             Check(music.IsPlaying && Math.Abs(music.DurationSeconds - 1) < 0.01f);
@@ -212,7 +249,13 @@ public static class MediaChecks
         Throws<ArgumentException>(() => stream.Update(new float[3]));
         Throws<ArgumentException>(() => stream.Update(new short[4]));
 
-        int filled = 0, filtered = 0, mixed = 0;
+        int filled = 0, filtered = 0, mixed = 0, left = 0, right = 0;
+        stream.SetVolume(0.5f);
+        stream.SetPitch(1.25f);
+        stream.SetPan(-1);
+        Throws<ArgumentOutOfRangeException>(() => stream.SetPan(float.NaN));
+        Throws<ArgumentOutOfRangeException>(() => stream.SetPitch(-1));
+        Throws<ArgumentOutOfRangeException>(() => stream.SetVolume(-1));
         long allocations = 0, maxTicks = 0;
         int lateBlocks = 0;
         using var source = stream.SetSource(samples =>
@@ -237,10 +280,22 @@ public static class MediaChecks
         });
         using var observer = device.AttachProcessor(samples =>
         {
-            if (!samples.IsEmpty && samples[^1] > 0.01f) Interlocked.Increment(ref mixed);
+            if (samples.Length < 2) return;
+            if (samples[^2] == 0.125f && samples[^1] == 0) Interlocked.Increment(ref left);
+            if (samples[^2] == 0 && samples[^1] == 0.125f) Interlocked.Increment(ref right);
+            if (samples[^1] > 0.01f) Interlocked.Increment(ref mixed);
         });
         Throws<InvalidOperationException>(() => stream.Update(new float[2]));
         stream.Play();
+        Check(stream.IsPlaying);
+        Check(SpinWait.SpinUntil(() => Volatile.Read(ref left) > 2, 5000));
+        stream.Pause();
+        Check(!stream.IsPlaying);
+        stream.SetPan(1);
+        stream.Resume();
+        Check(stream.IsPlaying);
+        Check(SpinWait.SpinUntil(() => Volatile.Read(ref right) > 2, 5000));
+        stream.SetPan(0);
         GC.Collect();
         Check(SpinWait.SpinUntil(() => Volatile.Read(ref filled) > 10 && Volatile.Read(ref filtered) > 4 &&
             Volatile.Read(ref mixed) > 4, 5000));
@@ -260,6 +315,8 @@ public static class MediaChecks
         using var failure = stream.SetSource(_ => throw new InvalidOperationException("contained"));
         Check(SpinWait.SpinUntil(() => failure.Failure is InvalidOperationException, 5000));
         Check(Volatile.Read(ref filled) == lastFill);
+        stream.Stop();
+        Check(!stream.IsPlaying);
         stream.Dispose();
         Throws<ObjectDisposedException>(() => stream.Play());
 
