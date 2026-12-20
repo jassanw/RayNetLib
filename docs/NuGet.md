@@ -2,7 +2,9 @@
 
 RayNetLib is a C#-first wrapper for [raylib 6.0](https://github.com/raysan5/raylib/releases/tag/6.0) targeting .NET 11 and C# 15.
 
-The API follows .NET conventions with `using` scopes for frames and resources, `Span<T>` for buffers, and `System.Numerics` for vectors and matrices.
+RayNetLib uses `System.Numerics` for vectors and matrices. Drawing methods accept spans, so you can pass a slice of an array without copying it or supplying a separate count. Use `using` to close a window, end a frame or release a texture.
+
+The [C# API guide](https://github.com/jassanw/RayNetLib#how-raynetlib-adapts-raylib) maps familiar raylib calls to their C# equivalents.
 
 NuGet installs RayNetLib.Native automatically.
 

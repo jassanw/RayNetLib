@@ -3,7 +3,7 @@ name: Native desktop packages
 on:
   pull_request:
   push:
-    branches: [main, 'codex/release/**']
+    branches: [main, 'release/**']
   workflow_dispatch:
     inputs:
       publish:

@@ -2,7 +2,7 @@
 
 RayNetLib is a C#-first wrapper for [raylib 6.0](https://github.com/raysan5/raylib/releases/tag/6.0) targeting .NET 11 and C# 15.
 
-The API follows .NET conventions with `using` scopes for frames and resources, `Span<T>` for buffers, and `System.Numerics` for vectors and matrices.
+RayNetLib generates its internal P/Invoke declarations from raylib API metadata. The public API uses .NET types and conventions for drawing, input and resource management.
 
 ## Install
 
@@ -18,44 +18,58 @@ NuGet installs RayNetLib.Native 6.0.0 automatically.
 
 ## Draw a frame
 
-Save the following as `Game.cs` and run `dotnet run --file Game.cs` with .NET 11 and a NuGet source containing both packages.
+Save this example as `Game.cs` and run `dotnet run --file Game.cs`. In a project that already references RayNetLib, omit the `#:package` line.
 
 ```csharp
 #:package RayNetLib@1.0.0
 
+using System;
+using System.Numerics;
 using RayNetLib;
 
 using var window = new Window(800, 450, "RayNetLib");
 window.SetTargetFps(60);
 
+ReadOnlySpan<Vector2> triangle = [new(400, 80), new(610, 360), new(190, 360), new(400, 80)];
+
 while (!window.ShouldClose)
 {
-	using var frame = window.BeginFrame(new Color(23, 29, 44));
-	frame.DrawCircle(window.MousePosition, 12, new Color(70, 226, 175));
-	frame.DrawText("Move the mouse", 24, 24, 20, Color.White);
+    var mouse = window.MousePosition;
+    bool inside = Collision.ContainsPoint(triangle[..3], mouse);
+
+    using var frame = window.BeginFrame(new Color(23, 29, 44));
+    frame.DrawLineStrip(triangle, Color.White);
+    frame.DrawCircle(mouse, 9, inside ? new Color(70, 226, 175) : new Color(251, 166, 78));
+    frame.DrawText("Move the pointer into the triangle", 24, 24, 20, Color.White);
 }
 ```
 
-Create one window on the main thread. Use it and dispose it on that thread.
-`BeginFrame` clears the background. Disposing the frame presents it and polls input.
-Keep the frame inside the loop so each iteration ends before the next one starts.
+The fourth point repeats the first to close the outline. The collision test closes the polygon itself, so it takes only the first three points. The slice shares the same memory.
 
-Positions use `System.Numerics.Vector2`. Pass arrays, slices or stack buffers to
-`DrawLineStrip` and `Collision.ContainsPoint`. A line strip connects consecutive points.
-Repeat the first point at the end to close the outline. Polygon hit testing closes the polygon for you.
-`Collision.TryIntersectSegments` returns a single crossing point. Following
-[raylib's intersection rules](https://github.com/raysan5/raylib/blob/6.0/src/rshapes.c#L2156-L2182),
-it returns `false` for collinear segments, even when they share an endpoint.
-`Color` defaults to opaque when you supply RGB. `ToRgba()` returns `0xRRGGBBAA`.
+## How RayNetLib adapts raylib
+
+| raylib C API | RayNetLib |
+| --- | --- |
+| `InitWindow`, `WindowShouldClose`, `CloseWindow` | Create a `Window` on the main thread. Read `window.ShouldClose` in the loop. A `using` declaration closes the window at the end of its scope. |
+| `BeginDrawing`, `ClearBackground`, `EndDrawing` | `window.BeginFrame(background)` clears the background and returns a `Frame`. Disposing the frame presents it and polls input. |
+| `Vector2`, `Vector3`, `Matrix` | Use `System.Numerics.Vector2`, `Vector3` and `Matrix4x4` directly. RayNetLib handles raylib's matrix layout. |
+| `DrawLineStrip` and `CheckCollisionPointPoly` take a pointer and a count | `frame.DrawLineStrip` and `Collision.ContainsPoint` take a `ReadOnlySpan<Vector2>`. Pass an array, a slice or a stack buffer. |
+| `CheckCollisionLines` writes through a pointer | `Collision.TryIntersectSegments(a, b, c, d, out var point)` returns `true` for a single crossing. [Collinear segments](https://github.com/raysan5/raylib/blob/6.0/src/rshapes.c#L2156-L2182) return `false`. |
+| `DrawText` takes a null-terminated UTF-8 string | `frame.DrawText` accepts a string or a `ReadOnlySpan<char>`. Use `PreparedText` to encode a label once and reuse it. |
+| `LoadTexture` and `UnloadTexture` | `using var texture = window.LoadTexture("tiles.png");` releases the texture when the scope ends. Declare it after the window so it disposes first. |
+
+`Color` is a readonly record struct. `new Color(70, 226, 175)` defaults to full opacity. `ToRgba()` packs the channels into a `uint` in `0xRRGGBBAA` order.
 
 ## Hot paths
 
-Use [scoped image edits](docs/PixelEdits.md) to change RGBA8 pixels in place. [Drawing batches](docs/Batches.md) accept spans and preserve draw order. [Bulk operations](docs/Bulk.md) process audio samples, points and collision queries. See [performance experiments](docs/Performance.md) for measured results and limits.
+The [`Image.EditRgba` callback](docs/PixelEdits.md) receives a writable `Span<Color>` over the original RGBA8 pixels. This example fills the first row without copying the image. The span is valid only during the callback.
 
 ```csharp
 using var image = Image.Solid(128, 128, Color.White);
 image.EditRgba(static pixels => pixels[..128].Fill(Color.Black));
 ```
+
+You can also [draw sprites from a span](docs/Batches.md) and [process audio samples or transform points in batches](docs/Bulk.md). See the [internal benchmarks](docs/Performance.md) for timings and allocation counts.
 
 ## Build from source
 

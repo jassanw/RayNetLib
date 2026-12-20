@@ -31,7 +31,7 @@ For a compatibility check, add `-p:EnablePackageValidation=true -p:PackageValida
 
 ## GitHub and NuGet
 
-1. Review the Git history, author email addresses and intended repository visibility before the first push. Push `main` and `codex/release/1.0` to [jassanw/RayNetLib](https://github.com/jassanw/RayNetLib). The [workflow](../.github/workflows/native.yml) builds packages on pushes to these branches and on pull requests. Neither event publishes.
+1. Review the Git history, author email addresses and intended repository visibility before the first push. Push `main` and `release/1.0` to [jassanw/RayNetLib](https://github.com/jassanw/RayNetLib). The [workflow](../.github/workflows/native.yml) builds packages on pushes to these branches and on pull requests. Neither event publishes.
 2. Require successful verification on Windows x86, x64 and Arm64, Linux x64 and Arm64, and macOS x64 and Arm64. Inspect the ABI, scalar and accelerated checks. Check Native AOT on Windows and Linux x64. Hosted headless tests do not establish window, GPU or audio behavior. Record the host-specific checks before making platform claims.
 3. Set up a GitHub environment named `nuget`. Restrict deployments to the release tag and configure approval where supported. Add the NuGet profile name as the environment secret `NUGET_USER`. Never commit a password or API key.
 4. Configure [NuGet trusted publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) for owner `jassanw`, repository `RayNetLib`, workflow filename `native.yml`, environment `nuget`. Allow creation of both package IDs for the first release. Check package ownership, namespace restrictions and account requirements before tagging.
