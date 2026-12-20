@@ -54,7 +54,9 @@ Dispose aliases before updating or disposing the source sound. Pan ranges from -
 
 Call `Music.Update()` each frame during playback. For encoded bytes, supply the extension with its dot, as in `Music.Load(audio, bytes, ".ogg")`. Music retains a native copy until disposal. `Wave.Decode` decodes immediately.
 
-Codec support and seeking depend on the native build. RayNetLib rejects FLAC streams because [raylib 6.0 can free the decoder twice](https://github.com/raysan5/raylib/blob/dbc56a87da87d973a9c5baa4e7438a9d20121d28/src/raudio.c#L1785). For repeated WAV streaming, monitor native memory. The [WAV unload path](https://github.com/raysan5/raylib/blob/dbc56a87da87d973a9c5baa4e7438a9d20121d28/src/raudio.c#L1773) may retain the decoder allocation.
+Codec support and seeking depend on the native build. RayNetLib rejects FLAC streams because [raylib 6.0 can free the decoder twice](https://github.com/raysan5/raylib/blob/dbc56a87da87d973a9c5baa4e7438a9d20121d28/src/raudio.c#L1785).
+
+Reuse a WAV music stream for repeated playback. The [raylib 6.0 WAV unload path](https://github.com/raysan5/raylib/blob/dbc56a87da87d973a9c5baa4e7438a9d20121d28/src/raudio.c#L1773) leaves the decoder allocation live. The [Windows x64 diagnostic build](Performance.md#check-native-cleanup-on-windows-x64) retained 408 bytes per load from disk or memory, even after the audio device closed. The size can vary by platform. For short clips, use `Sound`.
 
 ## Feed an audio stream
 

@@ -6,9 +6,9 @@
 using System.Runtime.InteropServices;
 using RayNetLib;
 
-if (args is not ([] or ["--retain"]))
+if (args is not ([] or ["--retain"] or ["--wav"]))
 {
-    Console.Error.WriteLine("Usage: dotnet run --file tests/diagnostics/Memory.cs -- [--retain]");
+    Console.Error.WriteLine("Usage: dotnet run --file tests/diagnostics/Memory.cs -- [--retain|--wav]");
     return 2;
 }
 
@@ -23,6 +23,39 @@ nint snapshot = NativeLibrary.GetExport(library, "RayNetHeapSnapshot");
 NativeLibrary.SetDllImportResolver(typeof(Image).Assembly,
     (name, _, _) => name == "raylib" ? library : IntPtr.Zero);
 Console.WriteLine($"Checking live debug CRT allocations in {path}");
+
+if (args is ["--wav"])
+{
+    string wav = Path.Join(Path.GetTempPath(), $"{Guid.NewGuid():N}.wav");
+    try
+    {
+        using (var wave = Wave.FromSamples(new float[48000], 48000))
+        {
+            wave.Export(wav);
+        }
+
+        var encoded = File.ReadAllBytes(wav);
+        var initial = Read();
+        using (var device = new AudioDevice { MasterVolume = 0 })
+        {
+            foreach (bool memory in new[] { false, true })
+            {
+                var before = Read();
+                for (int i = 0; i < 8; i++)
+                {
+                    using var music = memory ? Music.Load(device, encoded, ".wav") : Music.Load(device, wav);
+                }
+
+                Console.WriteLine($"Eight WAV loads from {(memory ? "memory" : "disk")}: {before} to {Read()}.");
+            }
+        }
+
+        var final = Read();
+        Console.WriteLine($"Before audio {initial}. After closing audio {final}.");
+        return final == initial ? 0 : 1;
+    }
+    finally { File.Delete(wav); }
+}
 
 var samples = new float[256];
 Cycle();

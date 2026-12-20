@@ -67,3 +67,5 @@ dotnet artifacts/heap-check/Memory.dll --retain
 ```
 
 The first run should return to the starting count. The `--retain` control must exit 1 with one extra 4,096-byte block, then release it. A load failure does not count.
+
+With an audio device available, run `dotnet artifacts/heap-check/Memory.dll --wav` to isolate streaming decoder cleanup. It performs eight file loads and eight memory loads with playback muted. It exits 1 if live allocations remain after device disposal. See the [known raylib 6.0 limitation](Media.md).
