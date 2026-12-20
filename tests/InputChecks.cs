@@ -34,6 +34,16 @@ public static class InputChecks
         Check(!name.Contains('\0') && name == window.GetKeyName(Key.B));
         Console.WriteLine($"Key B display name: {(name.Length == 0 ? "(unavailable)" : name)}");
         Check(window.IsKeyPressed(Key.B));
+        Span<KeyState> states = stackalloc KeyState[3];
+        window.GetKeyStates([Key.B, Key.A, Key.B], states);
+        Check(states[0] == new KeyState(true, true, false, false));
+        Check(states[1] == window.GetKeyState(Key.A) && states[2] == states[0]);
+        try
+        {
+            window.GetKeyStates([Key.B], []);
+            throw new Exception("Accepted a short key state destination.");
+        }
+        catch (ArgumentException) { }
         bool found = false;
         for (int i = 0; i < 32; i++)
             if (window.ReadKey() == Key.B) { found = true; break; }
@@ -41,7 +51,10 @@ public static class InputChecks
         _ = window.TryReadCharacter(out _);
         window.Play(new(0, EventKind.KeyUp, (int)Key.B));
         Check(window.IsKeyUp(Key.B));
-        _ = window.IsKeyReleased(Key.B);
+        var released = window.GetKeyState(Key.B);
+        Check(states[0].Down && !released.Down && released.Released == window.IsKeyReleased(Key.B));
+        using (var frame = window.BeginFrame(Color.Black)) { }
+        Check(!window.GetKeyState(Key.B).Pressed && states[0].Pressed);
         window.SetCursor(MouseCursor.Default);
         _ = window.IsCursorOnScreen;
         window.HideCursor();

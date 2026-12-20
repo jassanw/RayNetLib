@@ -3,8 +3,27 @@ using System.Text;
 
 namespace RayNetLib;
 
+public readonly record struct KeyState(bool Down, bool Pressed, bool Released, bool Repeated);
+
 public sealed partial class Window
 {
+    public KeyState GetKeyState(Key key)
+    {
+        EnsureOpen();
+        int index = KeyIndex(key);
+        return new(NativeMethods.IsKeyDown(index), NativeMethods.IsKeyPressed(index),
+            NativeMethods.IsKeyReleased(index), NativeMethods.IsKeyPressedRepeat(index));
+    }
+
+    public void GetKeyStates(ReadOnlySpan<Key> keys, Span<KeyState> destination)
+    {
+        EnsureOpen();
+        if (destination.Length < keys.Length)
+            throw new ArgumentException("Provide one state per key.", nameof(destination));
+        for (int i = 0; i < keys.Length; i++)
+            destination[i] = GetKeyState(keys[i]);
+    }
+
     public bool IsKeyPressed(Key key)
     {
         EnsureOpen();

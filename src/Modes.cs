@@ -36,7 +36,7 @@ public readonly ref partial struct Frame
 
 public sealed partial class Window
 {
-    private readonly List<IDisposable> _resources = [];
+    private readonly ResourceList _resources = new();
     private readonly (DrawMode Mode, ulong Token, IDisposable? Resource)[] _modes =
         new (DrawMode, ulong, IDisposable?)[Enum.GetValues<DrawMode>().Length];
     private int _depth;
@@ -56,16 +56,6 @@ public sealed partial class Window
         for (int i = 0; i < _depth; i++)
             if (ReferenceEquals(resource, _modes[i].Resource))
                 throw new InvalidOperationException("End the drawing scope before releasing its resource.");
-    }
-
-    private void DisposeResources()
-    {
-        while (_resources.Count != 0)
-        {
-            var resource = _resources[^1];
-            _resources.RemoveAt(_resources.Count - 1);
-            resource.Dispose();
-        }
     }
 
     internal bool HasMode(DrawMode mode)

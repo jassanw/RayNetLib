@@ -115,7 +115,7 @@ public sealed partial class Window : IDisposable
             try
             {
                 EndFrame(_frameGeneration);
-                DisposeResources();
+                _resources.DisposeAll();
             }
             finally
             {

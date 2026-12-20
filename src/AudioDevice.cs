@@ -8,7 +8,7 @@ public sealed class AudioDevice : IDisposable
 {
     private static AudioDevice? s_active;
     private readonly int _threadId = Environment.CurrentManagedThreadId;
-    private readonly List<IDisposable> _resources = [];
+    private readonly ResourceList _resources = new();
     private bool _disposed;
 
     public AudioDevice()
@@ -68,7 +68,7 @@ public sealed class AudioDevice : IDisposable
     {
         if (_disposed) return;
         EnsureOpen();
-        while (_resources.Count != 0) _resources[^1].Dispose();
+        _resources.DisposeAll();
         NativeMethods.SetAudioStreamBufferSizeDefault(0);
         NativeMethods.CloseAudioDevice();
         _disposed = true;
