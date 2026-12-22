@@ -1,13 +1,16 @@
 # RayNetLib
 
+[![NuGet version](https://img.shields.io/nuget/v/RayNetLib?logo=nuget&color=004880)](https://www.nuget.org/packages/RayNetLib/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/jassanw/RayNetLib/blob/main/LICENSE)
+
 RayNetLib is a C#-first wrapper for [raylib 6.0](https://github.com/raysan5/raylib/releases/tag/6.0) targeting .NET 11 and C# 15. It generates internal P/Invoke bindings from raylib metadata. The public API uses `System.Numerics`, spans and `using` scopes.
 
 ## Install
 
-For a `.csproj` project, run this command with both packages available from your NuGet sources. To try the library from a checkout, [build from source](#build-from-source).
+Run this command in your project directory. To try the library from a checkout, [build from source](#build-from-source).
 
 ```sh
-dotnet package add RayNetLib --version 1.1.0
+dotnet package add RayNetLib
 ```
 
 NuGet installs [RayNetLib.Native 6.0.0](docs/Native.md) automatically. It supplies the official raylib binaries for Windows x86, x64 and Arm64, Linux x64 and Arm64, and macOS x64 and Arm64. Linux needs glibc 2.38+ and `libX11.so.6`. Drawing requires OpenGL and a display.
